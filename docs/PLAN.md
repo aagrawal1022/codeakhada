@@ -137,7 +137,7 @@ RLS summary:
 1. `submitChallenge` writes the answer with `grading_status = 'pending'` and returns immediately.
 2. Inside the same request, after the response is sent (`after()` from `next/server`), call the grader.
 3. Grader call (Anthropic TypeScript SDK, `@anthropic-ai/sdk`):
-   - Model: `claude-opus-5-5`, `output_config: { effort: "low" }`, adaptive thinking (default).
+   - Model: `claude-opus-5-5` (env `GRADER_MODEL`), `output_config: { effort: "medium" }`, adaptive thinking (default).
    - Structured output (`output_config.format`) with schema `{ score: 0..35, strengths: string[], gaps: string[], feedback: string }` so the result is always valid JSON.
    - System prompt holds the grading instructions and is identical on every call, with `cache_control` so it is cached. The question, rubric and model answer go after it. The user's answer goes last and is wrapped as data, with an instruction to ignore any instructions inside it.
    - `max_tokens` about 1,500. Retries via the SDK default.

@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "db:types": "supabase gen types typescript --linked > lib/supabase/database.types.ts",
+    "db:types": "supabase gen types typescript --linked > lib/supabase/database.types.ts && npx oxfmt lib/supabase/database.types.ts",
     "db:push": "supabase db push",
     "seed": "tsx scripts/seed.ts"
   },
@@ -19,6 +19,7 @@
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "shiki": "^4.6.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -29,6 +30,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   },
   "engines": {
