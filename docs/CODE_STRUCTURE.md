@@ -1,6 +1,6 @@
 # Code structure guidelines
 
-This file says where code goes and how modules may depend on each other. [PLAN.md](PLAN.md) says what the product does. [../CLAUDE.md](../CLAUDE.md) holds the hard rules.
+This file says where code goes and how modules may depend on each other. [PLAN.md](PLAN.md) says what the product does. [design/](design/README.md) explains what happens at runtime for every route and action. [../CLAUDE.md](../CLAUDE.md) holds the hard rules.
 
 ## Folder layout
 
@@ -70,7 +70,7 @@ codeakhada/
 ├── scripts/
 │   └── seed.ts                  Reads supabase/seed/*.local.json, inserts via service role
 │
-├── docs/                        PLAN.md, CODE_STRUCTURE.md, ADRs as docs/adr/NNNN-title.md
+├── docs/                        PLAN.md, CODE_STRUCTURE.md, design/ (runtime flows), ADRs as docs/adr/NNNN-title.md
 ├── proxy.ts                     Next.js 16 request proxy: refresh Supabase session cookie
 ├── CLAUDE.md                    Rules for AI assistants and humans
 └── .env.example                 Every env var with an empty value and a comment

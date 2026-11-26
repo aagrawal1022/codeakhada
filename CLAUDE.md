@@ -19,6 +19,16 @@ npm run db:types     # regenerate lib/supabase/database.types.ts from the linked
 supabase db push     # apply supabase/migrations to the linked project
 ```
 
+## Workflow: plan first, ticket first
+
+Nothing is built, fixed or refactored without a GitHub issue that exists before the first line of code.
+
+1. **Plan.** Write the issue on `aagrawal1022/codeakhada`: goal, approach, files likely touched, "done when". Use the labels (`design`, `feature`, `bug`, `infra`, `admin`, `content`, `setup`, `tech-debt`, `grading`) and put it in a milestone (`M2 Results and competition`, `M3 Admin quality of life`, `M4 Polish and growth`, `Setup and ops`). A big piece of work gets one issue per independently shippable part.
+2. **Build** against that issue only. Scope creep gets its own issue.
+3. **Reference it.** Every commit message ends its body with `Fixes #N` (closes it) or `Refs #N` (partial). Pull requests do the same.
+4. **Keep the docs true.** If a flow changed, update the matching file in `docs/design/` and, if the decision changed, `docs/PLAN.md`, in the same commit.
+5. **Verify before closing.** `npm run build` and `npm run lint` pass; the behaviour was checked in the browser or with a script; the issue comment says what was verified.
+
 ## Hard rules
 
 1. **No question content in the repo.** Questions, answers, rubrics, explanations and seed data live only in the database. The only seed file allowed is `supabase/seed/*.local.json`, which is gitignored. The repo is public.
