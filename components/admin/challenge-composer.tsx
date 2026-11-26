@@ -7,6 +7,7 @@ import type { QuestionWithKey } from "@/lib/server/admin-queries";
 import type { ActionResult } from "@/actions/challenge";
 import { QUESTIONS_PER_DAY, QUESTION_TYPE_LABEL } from "@/lib/challenge/types";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils/format";
 
 interface ComposerProps {
@@ -30,15 +31,18 @@ export function ChallengeComposer({ date, status, title: initialTitle, selected:
   const [title, setTitle] = useState(initialTitle ?? "");
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [pending, start] = useTransition();
+  const [busy, setBusy] = useState<"save" | "auto" | "publish" | "unpublish" | null>(null);
 
   const selectedIds = new Set(selected.map((q) => q.id));
   const available = pool.filter((q) => !selectedIds.has(q.id));
   const dirty = initialSelected.map((q) => q.id).join() !== selected.map((q) => q.id).join();
 
-  const run = (fn: () => Promise<ActionResult<unknown>>, okText: string) =>
+  const run = (key: NonNullable<typeof busy>, fn: () => Promise<ActionResult<unknown>>, okText: string) =>
     start(async () => {
       setMessage(null);
+      setBusy(key);
       const res = await fn();
+      setBusy(null);
       if (res.ok) {
         setMessage({ kind: "ok", text: okText });
         router.refresh();
@@ -115,17 +119,19 @@ export function ChallengeComposer({ date, status, title: initialTitle, selected:
               variant="secondary"
               size="sm"
               disabled={pending || !dirty}
-              onClick={() => run(() => actions.compose({ date, questionIds: selected.map((q) => q.id) }), "Saved.")}
+              onClick={() => run("save", () => actions.compose({ date, questionIds: selected.map((q) => q.id) }), "Saved.")}
             >
-              Save set
+              {busy === "save" && <Spinner className="h-3.5 w-3.5" />}
+              {busy === "save" ? "Saving…" : "Save set"}
             </Button>
             <Button
               variant="secondary"
               size="sm"
               disabled={pending}
-              onClick={() => run(() => actions.autoCompose({ date }), "Auto-composed from the pool.")}
+              onClick={() => run("auto", () => actions.autoCompose({ date }), "Auto-composed from the pool.")}
             >
-              Auto-compose
+              {busy === "auto" && <Spinner className="h-3.5 w-3.5" />}
+              {busy === "auto" ? "Composing…" : "Auto-compose"}
             </Button>
             {status !== "published" ? (
               <>
@@ -138,14 +144,16 @@ export function ChallengeComposer({ date, status, title: initialTitle, selected:
                 <Button
                   size="sm"
                   disabled={pending || dirty || selected.length !== QUESTIONS_PER_DAY}
-                  onClick={() => run(() => actions.publish({ date, title: title || undefined }), "Published.")}
+                  onClick={() => run("publish", () => actions.publish({ date, title: title || undefined }), "Published.")}
                 >
-                  Publish
+                  {busy === "publish" && <Spinner className="h-3.5 w-3.5" />}
+                  {busy === "publish" ? "Publishing…" : "Publish"}
                 </Button>
               </>
             ) : (
-              <Button variant="danger" size="sm" disabled={pending} onClick={() => run(() => actions.unpublish({ date }), "Back to draft.")}>
-                Unpublish
+              <Button variant="danger" size="sm" disabled={pending} onClick={() => run("unpublish", () => actions.unpublish({ date }), "Back to draft.")}>
+                {busy === "unpublish" && <Spinner className="h-3.5 w-3.5" />}
+                {busy === "unpublish" ? "Unpublishing…" : "Unpublish"}
               </Button>
             )}
           </div>

@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Countdown } from "@/components/ui/countdown";
+import { PendingLink } from "@/components/ui/pending-link";
+import { LeaderboardSkeleton } from "@/components/ui/skeleton";
 import { getSession } from "@/lib/auth/session";
 import {
   addDays,
@@ -24,7 +26,7 @@ export async function generateMetadata({ params }: PageProps<"/leaderboard/[date
 
 export default function LeaderboardPage({ params }: PageProps<"/leaderboard/[date]">) {
   return (
-    <Suspense fallback={<div className="h-64 animate-pulse rounded-card bg-surface" aria-hidden />}>
+    <Suspense fallback={<LeaderboardSkeleton />}>
       <Board params={params} />
     </Suspense>
   );
@@ -42,17 +44,17 @@ async function Board({ params }: { params: PageProps<"/leaderboard/[date]">["par
   return (
     <div className="max-w-3xl mx-auto">
       <div className="flex items-center justify-between gap-3">
-        <Link href={`/leaderboard/${addDays(date, -1)}`} className="text-fg-muted hover:text-fg" aria-label="Previous day">
+        <PendingLink href={`/leaderboard/${addDays(date, -1)}`} className="inline-flex items-center gap-2 text-fg-muted hover:text-fg" aria-label="Previous day">
           ← {addDays(date, -1)}
-        </Link>
+        </PendingLink>
         <div className="text-center">
           <p className="text-xs text-fg-muted">CodeAkhada #{dayNumber(date)}</p>
           <h1 className="text-2xl font-bold">{formatDateLong(date)}</h1>
         </div>
         {closed ? (
-          <Link href={`/leaderboard/${addDays(date, 1)}`} className="text-fg-muted hover:text-fg" aria-label="Next day">
+          <PendingLink href={`/leaderboard/${addDays(date, 1)}`} className="inline-flex items-center gap-2 text-fg-muted hover:text-fg" aria-label="Next day">
             {addDays(date, 1)} →
-          </Link>
+          </PendingLink>
         ) : (
           <span className="w-24" />
         )}
@@ -62,9 +64,9 @@ async function Board({ params }: { params: PageProps<"/leaderboard/[date]">["par
         <div className="mt-8 rounded-card border border-border bg-surface p-8 text-center">
           <p className="text-fg-muted">This day is still open. The leaderboard unlocks in</p>
           <Countdown target={nextRolloverUtc().toISOString()} className="mt-2 block text-4xl font-semibold" />
-          <Link href="/play" className="mt-4 inline-block text-accent hover:text-accent-strong">
+          <PendingLink href="/play" className="mt-4 inline-flex items-center gap-2 text-accent hover:text-accent-strong">
             Play today&apos;s challenge →
-          </Link>
+          </PendingLink>
         </div>
       ) : rows.length === 0 ? (
         <div className="mt-8 rounded-card border border-border bg-surface p-8 text-center text-fg-muted">

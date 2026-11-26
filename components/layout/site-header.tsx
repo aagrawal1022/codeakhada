@@ -4,6 +4,8 @@ import { connection } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { signOut } from "@/actions/auth";
 import { buttonClasses } from "@/components/ui/button";
+import { PendingLink } from "@/components/ui/pending-link";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export function SiteHeader() {
   return (
@@ -13,12 +15,12 @@ export function SiteHeader() {
           Code<span className="text-accent">Akhada</span>
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2 text-sm">
-          <Link href="/play" className={buttonClasses("ghost", "sm", "hidden sm:inline-flex")}>
+          <PendingLink href="/play" className={buttonClasses("ghost", "sm", "hidden sm:inline-flex")}>
             Play
-          </Link>
-          <Link href="/leaderboard" className={buttonClasses("ghost", "sm")}>
+          </PendingLink>
+          <PendingLink href="/leaderboard" className={buttonClasses("ghost", "sm")}>
             Leaderboard
-          </Link>
+          </PendingLink>
           <Suspense fallback={<span className="w-20 h-9" aria-hidden />}>
             <UserMenu />
           </Suspense>
@@ -33,18 +35,18 @@ async function UserMenu() {
   const session = await getSession();
   if (!session) {
     return (
-      <Link href="/login" className={buttonClasses("secondary", "sm")}>
+      <PendingLink href="/login" className={buttonClasses("secondary", "sm")}>
         Sign in
-      </Link>
+      </PendingLink>
     );
   }
   const { profile } = session;
   return (
     <div className="flex items-center gap-1 sm:gap-2">
       {profile.is_admin && (
-        <Link href="/admin" className={buttonClasses("ghost", "sm")}>
+        <PendingLink href="/admin" className={buttonClasses("ghost", "sm")}>
           Admin
-        </Link>
+        </PendingLink>
       )}
       <Link
         href={`/u/${profile.handle}`}
@@ -54,9 +56,9 @@ async function UserMenu() {
         @{profile.handle}
       </Link>
       <form action={signOut}>
-        <button type="submit" className={buttonClasses("ghost", "sm")}>
+        <SubmitButton variant="ghost" size="sm" pendingLabel="Signing out">
           Sign out
-        </button>
+        </SubmitButton>
       </form>
     </div>
   );

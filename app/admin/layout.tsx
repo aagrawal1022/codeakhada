@@ -1,10 +1,11 @@
-import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { requireAdmin } from "@/lib/auth/session";
+import { AdminSkeleton } from "@/components/ui/skeleton";
+import { PendingLink } from "@/components/ui/pending-link";
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <Suspense fallback={<div className="h-40 animate-pulse rounded-card bg-surface" aria-hidden />}>
+    <Suspense fallback={<AdminSkeleton />}>
       <AdminGate>{children}</AdminGate>
     </Suspense>
   );
@@ -18,17 +19,17 @@ async function AdminGate({ children }: { children: ReactNode }) {
         <span className="rounded-md bg-accent/15 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-accent">
           Admin
         </span>
-        <Link href="/admin" className="text-fg-muted hover:text-fg">
+        <PendingLink href="/admin" className="inline-flex items-center gap-1.5 text-fg-muted hover:text-fg">
           Days
-        </Link>
+        </PendingLink>
         <span className="text-fg-faint">/</span>
-        <Link href="/admin/questions" className="text-fg-muted hover:text-fg">
+        <PendingLink href="/admin/questions" className="inline-flex items-center gap-1.5 text-fg-muted hover:text-fg">
           Questions
-        </Link>
+        </PendingLink>
         <span className="text-fg-faint">/</span>
-        <Link href="/admin/questions/new" className="text-fg-muted hover:text-fg">
+        <PendingLink href="/admin/questions/new" className="inline-flex items-center gap-1.5 text-fg-muted hover:text-fg">
           New question
-        </Link>
+        </PendingLink>
       </nav>
       {children}
     </div>

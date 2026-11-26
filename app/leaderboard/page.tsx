@@ -2,10 +2,11 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { yesterdayUtc } from "@/lib/challenge/date";
+import { LeaderboardSkeleton } from "@/components/ui/skeleton";
 
 export default function LeaderboardIndex() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<LeaderboardSkeleton />}>
       <RedirectToYesterday />
     </Suspense>
   );

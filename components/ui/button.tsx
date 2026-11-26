@@ -1,5 +1,4 @@
-import type { ButtonHTMLAttributes, AnchorHTMLAttributes, ReactNode } from "react";
-import Link from "next/link";
+import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils/format";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
@@ -32,15 +31,4 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 export function Button({ variant = "primary", size = "md", className, type = "button", ...props }: ButtonProps) {
   return <button type={type} className={buttonClasses(variant, size, className)} {...props} />;
-}
-
-interface ButtonLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> {
-  href: string;
-  variant?: Variant;
-  size?: Size;
-  children: ReactNode;
-}
-
-export function ButtonLink({ href, variant = "primary", size = "md", className, ...props }: ButtonLinkProps) {
-  return <Link href={href} className={buttonClasses(variant, size, className)} {...props} />;
 }

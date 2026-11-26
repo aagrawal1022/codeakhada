@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { archiveQuestion } from "@/actions/admin/questions";
 import { buttonClasses } from "@/components/ui/button";
+import { PendingLink } from "@/components/ui/pending-link";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { QUESTION_TYPE_LABEL } from "@/lib/challenge/types";
 import { listQuestions, type QuestionStatus, type QuestionType } from "@/lib/server/admin-queries";
 import { cn } from "@/lib/utils/format";
@@ -28,9 +30,9 @@ export default async function QuestionsPage({ searchParams }: PageProps<"/admin/
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Question bank</h1>
-        <Link href="/admin/questions/new" className={buttonClasses("primary", "sm")}>
+        <PendingLink href="/admin/questions/new" className={buttonClasses("primary", "sm")}>
           New question
-        </Link>
+        </PendingLink>
       </div>
       {typeof params.saved === "string" && (
         <p className="mt-3 text-sm text-success">Saved.</p>
@@ -83,9 +85,9 @@ export default async function QuestionsPage({ searchParams }: PageProps<"/admin/
             {q.status !== "archived" && q.used_on.length === 0 && (
               <form action={archiveQuestion}>
                 <input type="hidden" name="id" value={q.id} />
-                <button type="submit" className="text-xs text-fg-faint hover:text-danger">
+                <SubmitButton plain className="inline-flex items-center gap-1 text-xs text-fg-faint hover:text-danger" pendingLabel="Archiving">
                   Archive
-                </button>
+                </SubmitButton>
               </form>
             )}
           </li>

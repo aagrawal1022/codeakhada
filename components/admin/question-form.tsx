@@ -6,6 +6,7 @@ import type { QuestionWithKey } from "@/lib/server/admin-queries";
 import type { McqOption, QuestionType } from "@/lib/challenge/types";
 import { DEFAULT_POINTS, QUESTION_TYPE_LABEL } from "@/lib/challenge/types";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 const OPTION_KEYS = ["A", "B", "C", "D", "E"] as const;
 const TYPES: QuestionType[] = ["mcq", "code_output", "subjective", "design"];
@@ -134,7 +135,8 @@ export function QuestionForm({ question, action }: QuestionFormProps) {
               {state.error}
             </p>
           )}
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" disabled={pending} aria-busy={pending || undefined}>
+            {pending && <Spinner />}
             {pending ? "Saving…" : question ? "Save changes" : "Create question"}
           </Button>
         </div>

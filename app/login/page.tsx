@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { signInAsGuest, signInWithGoogle } from "@/actions/auth";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -43,10 +43,10 @@ function LoginForm({ next, error }: { next: string; error: string | null }) {
       )}
       <form action={signInWithGoogle}>
         <input type="hidden" name="next" value={next} />
-        <Button type="submit" size="lg" className="w-full">
+        <SubmitButton size="lg" className="w-full" pendingLabel="Opening Google…">
           <GoogleMark />
           Continue with Google
-        </Button>
+        </SubmitButton>
       </form>
       <div className="flex items-center gap-3 text-xs text-fg-faint">
         <span className="h-px flex-1 bg-border" />
@@ -55,9 +55,9 @@ function LoginForm({ next, error }: { next: string; error: string | null }) {
       </div>
       <form action={signInAsGuest}>
         <input type="hidden" name="next" value={next} />
-        <Button type="submit" variant="secondary" size="lg" className="w-full">
+        <SubmitButton variant="secondary" size="lg" className="w-full" pendingLabel="Creating your guest seat…">
           Continue as guest
-        </Button>
+        </SubmitButton>
       </form>
       <p className="text-xs text-fg-faint leading-relaxed">
         Guests get a random handle and appear on the leaderboard. Your history lives in this browser

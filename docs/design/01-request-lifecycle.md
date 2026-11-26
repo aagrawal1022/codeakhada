@@ -59,6 +59,18 @@ export default function Page({ params }: PageProps<"/x/[id]">) {
 
 - The header's user menu is itself a Suspense island, so the shell never waits on auth.
 
+### Loading feedback
+
+Three reusable layers give feedback within a frame of any click (issue #25):
+
+| Layer | Mechanism | Where |
+|---|---|---|
+| Route transitions | `loading.tsx` per route built from `components/ui/skeleton.tsx`; the same skeletons are the in-page `<Suspense>` fallbacks, so first paint and navigation look identical | `app/loading.tsx`, `app/play/loading.tsx`, `app/leaderboard/**/loading.tsx`, `app/u/[handle]/loading.tsx`, `app/admin/loading.tsx` |
+| Links | `PendingLink` / `ButtonLink` (`components/ui/pending-link.tsx`) read `useLinkStatus()` and render a spinner while the target is loading | header, hero CTAs, leaderboard day arrows, admin breadcrumbs |
+| Forms and actions | `SubmitButton` (`components/ui/submit-button.tsx`) reads `useFormStatus()` and swaps in a spinner plus a pending label; client components that call actions in `useTransition` show the same spinner | sign-in, sign-out, Start, archive, composer, runner submit, question form |
+
+Skeleton roots carry `role="status"`, `aria-busy` and a visually hidden "Loading…" so assistive tech gets the same signal.
+
 ## 3. The two Supabase clients
 
 | Client | File | Credentials | RLS | Used for |

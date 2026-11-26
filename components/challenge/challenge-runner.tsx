@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { PlayerQuestion } from "@/lib/challenge/types";
 import { Button } from "@/components/ui/button";
 import { Countdown } from "@/components/ui/countdown";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils/format";
 import { AnswerInput } from "./answer-input";
 
@@ -210,7 +211,8 @@ export function ChallengeRunner({ questions, cards, initialAnswers, closesAt, sa
               <Button variant="ghost" onClick={() => setConfirming(false)} disabled={isPending}>
                 Keep editing
               </Button>
-              <Button onClick={onSubmit} disabled={isPending}>
+              <Button onClick={onSubmit} disabled={isPending} aria-busy={isPending || undefined}>
+                {isPending && <Spinner />}
                 {isPending ? "Submitting…" : "Submit"}
               </Button>
             </div>

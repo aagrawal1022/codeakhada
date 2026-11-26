@@ -1,7 +1,8 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { buttonClasses } from "@/components/ui/button";
+import { ButtonLink, PendingLink } from "@/components/ui/pending-link";
+import { TodayCardSkeleton } from "@/components/ui/skeleton";
 import { Countdown } from "@/components/ui/countdown";
 import { getSession } from "@/lib/auth/session";
 import { dayNumber, formatDateLong, nextRolloverUtc, todayUtc } from "@/lib/challenge/date";
@@ -27,12 +28,12 @@ export default function HomePage() {
             day closes.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/play" className={buttonClasses("primary", "lg")}>
+            <ButtonLink href="/play" size="lg">
               Play today&apos;s challenge
-            </Link>
-            <Link href="/leaderboard" className={buttonClasses("secondary", "lg")}>
+            </ButtonLink>
+            <ButtonLink href="/leaderboard" variant="secondary" size="lg">
               Yesterday&apos;s leaderboard
-            </Link>
+            </ButtonLink>
           </div>
         </div>
         <Suspense fallback={<TodayCardSkeleton />}>
@@ -110,9 +111,9 @@ async function TodayCard() {
             <span className="text-fg-muted">
               {participation.submitted} submitted · closes in <Countdown target={closesAt} className="text-fg" />
             </span>
-            <Link href="/play" className={buttonClasses("primary", "sm")}>
+            <PendingLink href="/play" className={buttonClasses("primary", "sm")}>
               {session ? "Play" : "Start"}
-            </Link>
+            </PendingLink>
           </div>
         </>
       ) : (
@@ -128,6 +129,3 @@ async function TodayCard() {
   );
 }
 
-function TodayCardSkeleton() {
-  return <div className="h-72 animate-pulse rounded-card border border-border bg-surface" aria-hidden />;
-}

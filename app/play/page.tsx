@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { startChallengeForm, saveDraftAnswer, submitChallenge } from "@/actions/challenge";
 import { ChallengeRunner } from "@/components/challenge/challenge-runner";
 import { QuestionCard } from "@/components/challenge/question-card";
-import { Button, buttonClasses } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/pending-link";
+import { PlaySkeleton } from "@/components/ui/skeleton";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { Countdown } from "@/components/ui/countdown";
 import { requireUser } from "@/lib/auth/session";
 import { dayNumber, formatDateLong, nextRolloverUtc, todayUtc, yesterdayUtc } from "@/lib/challenge/date";
@@ -61,9 +62,9 @@ async function Play() {
           </p>
         </div>
         <div className="mt-6 flex justify-center gap-3">
-          <Link href={`/leaderboard/${yesterdayUtc()}`} className={buttonClasses("secondary")}>
+          <ButtonLink href={`/leaderboard/${yesterdayUtc()}`} variant="secondary">
             Yesterday&apos;s leaderboard
-          </Link>
+          </ButtonLink>
         </div>
       </section>
     );
@@ -94,9 +95,9 @@ async function Play() {
             Closes in <Countdown target={closesAt} className="text-fg" />
           </p>
           <form action={startChallengeForm}>
-            <Button type="submit" size="lg">
+            <SubmitButton size="lg" pendingLabel="Starting your timer…">
               Start the challenge
-            </Button>
+            </SubmitButton>
           </form>
         </div>
       </section>
@@ -131,20 +132,10 @@ function EmptyState({ title, body, date }: { title: string; body: string; date: 
       <h1 className="mt-2 text-3xl font-bold">{title}</h1>
       <p className="mt-3 text-fg-muted">{body}</p>
       <div className="mt-6">
-        <Link href={`/leaderboard/${yesterdayUtc()}`} className={buttonClasses("secondary")}>
+        <ButtonLink href={`/leaderboard/${yesterdayUtc()}`} variant="secondary">
           Yesterday&apos;s leaderboard
-        </Link>
+        </ButtonLink>
       </div>
     </section>
-  );
-}
-
-function PlaySkeleton() {
-  return (
-    <div className="max-w-xl mx-auto animate-pulse space-y-4" aria-hidden>
-      <div className="h-4 w-40 rounded bg-surface" />
-      <div className="h-9 w-72 rounded bg-surface" />
-      <div className="h-40 rounded-card bg-surface" />
-    </div>
   );
 }

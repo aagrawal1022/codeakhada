@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { HANDLE_RE } from "@/lib/auth/handle";
+import { ProfileSkeleton } from "@/components/ui/skeleton";
 import { formatDateLong } from "@/lib/challenge/date";
 import { getProfileSummary } from "@/lib/server/leaderboard";
 import { ordinal } from "@/lib/utils/format";
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/u/[handle]">): Pr
 
 export default function ProfilePage({ params }: PageProps<"/u/[handle]">) {
   return (
-    <Suspense fallback={<div className="h-64 animate-pulse rounded-card bg-surface" aria-hidden />}>
+    <Suspense fallback={<ProfileSkeleton />}>
       <Profile params={params} />
     </Suspense>
   );
