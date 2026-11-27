@@ -28,6 +28,7 @@ Pillars:
 | Answer lock | One submission per user per day. No edits after submit. |
 | Content | Questions and answers live **only in the database**, authored through an admin page. Nothing question-related is committed to the public repo. |
 | Payments | None. |
+| Concept pages | A public **Learn** section with one MDX page per concept (sharding, indexes, caching, …), sourced and credited, living in the repo under `content/concepts/`. This is the one deliberate exception to "no content in the repo", which protects question answers only. Epic [#27](https://github.com/aagrawal1022/codeakhada/issues/27). |
 
 ## 3. Scoring
 
@@ -203,6 +204,11 @@ Repo ships `.env.example` with empty values. `.env.local` is gitignored.
 - Question preview as the player sees it, bulk import from JSON paste, duplicate detection.
 - Optional "Draft 5 questions with Claude" helper for a topic; always lands as `draft`, never auto-published.
 - Dashboard showing days without a challenge so the queue never runs dry.
+
+**M5. Concepts** (epic #27)
+- Content model, MDX pipeline with Shiki, Mermaid, callouts and table of contents (#28, #29).
+- First page: Sharding, with the Notion case study: 480 logical shards over 32 then 96 Postgres instances, chosen over 512 and 500 because 480 = 2⁵ × 3 × 5 divides evenly by far more host counts (#30).
+- Questions link to concepts both ways via `questions.concept_slug` (#31); index page with filters and a Learn link (#32); SEO and OG (#33); backlog of the next five concepts (#34).
 
 **M4. Polish and growth**
 - Landing page design pass, SEO metadata, sitemap.
