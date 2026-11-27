@@ -1,6 +1,6 @@
 # 10 · Concepts: the doubt graph
 
-How the Learn section is stored, validated and rendered. Product framing is in [PLAN.md](../PLAN.md) (decision "Learn section" and milestone M5) and in epic [#27](https://github.com/aagrawal1022/codeakhada/issues/27). This doc covers what exists after [#28](https://github.com/aagrawal1022/codeakhada/issues/28): the content model, build-time validation and the two routes. The reading components (doubt chips per section, side rail, trail), learner-submitted doubts and explored marks are later issues and are listed at the end.
+How the Learn section is stored, validated and rendered. Product framing is in [PLAN.md](../PLAN.md) (decision "Learn section" and milestone M5) and in epic [#27](https://github.com/aagrawal1022/codeakhada/issues/27). This doc covers the content model and build-time validation ([#28](https://github.com/aagrawal1022/codeakhada/issues/28)) and the reading experience ([#29](https://github.com/aagrawal1022/codeakhada/issues/29)): section-by-section doubt chips, inline answers, the side rail and the doubt trail. Learner-submitted doubts and persisted explored marks are later issues and are listed at the end.
 
 ## 1. Model
 
@@ -50,29 +50,53 @@ Three things run it:
 | Route | Render | Data |
 |---|---|---|
 | `/concepts` | fully static | `listConcepts()`: title, summary, topics, difficulty, doubt count per concept |
-| `/concepts/[slug]` | fully static, `generateStaticParams` lists every concept; unknown slug → `notFound()` | `getConcept(slug)`: header, a numbered list of the doubts as in-page links, the article body, each doubt as an `<article id="doubt-<slug>">`, sources |
+| `/concepts/[slug]` | fully static, `generateStaticParams` lists every concept; unknown slug → `notFound()` | `getConcept(slug)`: trail, header with reading time, the article split at its `##` sections with doubt chips after each, the side rail, sources |
 
-Deep links: `/concepts/sharding#doubt-sharding-in-nosql` lands on that doubt; `#choosing-a-shard-key` lands on that section. Both ids are the ones validation checked, so a link produced from frontmatter cannot 404 or scroll nowhere.
+Deep links: `/concepts/sharding#doubt-sharding-in-nosql` lands on that doubt's chip in its first anchor section and opens the answer; `#choosing-a-shard-key` lands on that section. Both ids are the ones validation checked, so a link produced from frontmatter cannot 404 or scroll nowhere.
 
-Neither page reads cookies, params outside `generateStaticParams` values, or the clock, so under Cache Components they prerender completely. There is no Suspense boundary because there is nothing to stream.
+Neither page reads cookies or the clock. The slug is read inside a `<Suspense>` child (Next's instant-navigation rule for URL data) and every slug is in `generateStaticParams`, so the pages prerender completely.
 
-## 4. Rendering (`components/concepts/`)
+## 4. MDX pipeline (`components/concepts/mdx.tsx`)
 
-`Mdx` compiles a body with `@mdx-js/mdx` `evaluate` on the server (remark-gfm for tables and task lists, rehype-slug for heading ids) and renders it inside `.prose-akhada`, the same prose styles used for question prompts, extended in `globals.css` with headings, lists, links, blockquotes and tables. No MDX compiler ships to the browser. `DoubtEntry` renders one doubt: question, answer, "Arises in" (section links), "Keep going" (resolved related links), practice topics and sources.
+Choice: `@mdx-js/mdx` `evaluate` at render time, not `@next/mdx`. The graph loader already reads the files with `node:fs` to validate them, the article has to be split per section before rendering (one `evaluate` per section), and nothing MDX-related should reach the browser. `@next/mdx` would compile whole files as modules and could not interleave chips between sections.
 
-Code blocks render unhighlighted for now; Shiki highlighting inside MDX comes with the reading components in #29.
+Pipeline per body: remark-gfm → `remarkDiagram` (turns ```` ```mermaid ```` fences into `<Diagram code title />`) → rehype-slug → `@shikijs/rehype/core` with one shared highlighter (`highlighter.ts`: `github-dark-default`, a fixed language list, the JavaScript regex engine). The compile runs inside a `"use cache"` function keyed by the source string because Shiki's tokenizer calls `Date.now()`, which Cache Components reject in an uncached prerender; cached, it is computed once at build.
 
-## 5. Adding content
+Components available in any body without an import: `Callout` (`kind="note|tip|warn"`, optional `title`), `Figure` (`next/image`, needs `width` and `height`), `Diagram` (client component; renders the Mermaid SVG after a dynamic `import("mermaid")`, and until then, or if mermaid is not loaded, shows the source in a `<pre>`; the mermaid bundle loads only on pages that have a diagram). Prose styles live in `globals.css` under `.prose-akhada`, shared with question prompts and extended for long-form text; the article column is 65ch wide.
+
+## 5. Reading components (`components/concepts/`)
+
+```
+<ConceptReader>                         client: open + explored sets, hash sync
+  <DoubtTrail />                        client: breadcrumb from sessionStorage
+  <ConceptArticle>                      server: splitSections(body)
+    intro <Mdx/>
+    per section: <h2 id> <Mdx/> <DoubtChips items=[{answer: <DoubtAnswer/>}]/>
+  <Sources/>
+  <DoubtRail sections doubts />         client: sticky aside / bottom sheet
+```
+
+- `ConceptArticle` (server) splits the body with `splitSections()` (same scanner as validation, so ids match), renders the `##` heading itself with the validated id, renders each section body through `Mdx`, and after it a `DoubtChips` row with the doubts whose `anchors` include that section. A doubt anchored to several sections appears under each; its first anchor is **canonical** and carries the `id="doubt-<slug>"`.
+- `DoubtChips` (client) renders one `<button aria-expanded aria-controls>` per doubt. Expanding renders the answer region *below* the row, so nothing above the chip moves, and writes `#doubt-<slug>` with `history.replaceState` (no scroll). Collapsing removes the hash if it was that doubt's.
+- `DoubtAnswer` (server) is rendered once per chip instance and passed into the client component as a prop: the answer body via `Mdx`, "Keep going" links (`TrailLink`), "Also arises in" for the doubt's other sections, practice topics and the doubt's sources.
+- `ConceptReader` holds two sets: `open` (expanded now) and `explored` (opened at least once on this page). On mount and on `hashchange` it opens the doubt named by `#doubt-<slug>`, which is how deep links and rail links open answers. `explored` is in-memory only until #36 persists it per learner.
+- `DoubtRail`: on `lg` and up a sticky aside with "On this page" (sections) and "Doubts" (every doubt, a filled dot when explored, "n of m explored"). Below `lg` a fixed bottom bar with the same count that opens the list as a bottom sheet (`role="dialog"`); picking an item closes it. The article column reserves bottom padding so the bar covers nothing.
+- `TrailLink` and `DoubtTrail`: a "Keep going" link inside the same concept only calls `show(slug)` and lets the browser scroll to the anchor. A link to another concept first writes `{ steps: [...previous, {Concept, /concepts/a}, {Question, /concepts/a#doubt-d}], to: "/concepts/b" }` to `sessionStorage` (`trail-store.ts`), then navigates. On the destination, `DoubtTrail` reads the store through `useSyncExternalStore` and shows "Sharding → Does sharding happen in NoSQL? → NoSQL data models" when `to` is the current page; otherwise it clears the stale trail. Following a crumb truncates the trail to the pairs before it; "Clear" empties it. Nothing is in the URL, so the pages stay static and shareable links stay clean.
+- Reading time (`readingMinutes`, article plus answers at 220 words a minute) is in the header. Sources are rendered by `Sources` for the concept and for each doubt.
+
+Accessibility: chips are real buttons with `aria-expanded`/`aria-controls`; answer panels are `role="region"` labelled by the question; rail dots have `sr-only` text; the sheet is `aria-modal` with a full-screen close button behind it. The 375px viewport holds: chips wrap, tables scroll inside `.prose-akhada`, the bottom bar replaces the rail.
+
+## 6. Adding content
 
 1. New concept: create `content/concepts/<slug>/index.mdx` with the frontmatter above and at least one `##` section. Keep heading text plain (no inline code or links) so the derived id is predictable.
-2. New doubt: create `content/concepts/<slug>/doubts/<doubt-slug>.mdx`. Anchor it to the section ids where the doubt arises and link it onward to at least one concept or doubt. Two to six paragraphs that resolve that one doubt.
+2. New doubt: create `content/concepts/<slug>/doubts/<doubt-slug>.mdx`. Anchor it to the section ids where the doubt arises (the first anchor is where its deep link lands) and link it onward to at least one concept or doubt. Two to six paragraphs that resolve that one doubt.
+   Diagrams: a ```` ```mermaid Title ```` fence. Code: a fence with one of the languages in `highlighter.ts`. Asides: `<Callout kind="tip" title="…">`. Images: put the file under `public/concepts/<slug>/` and use `<Figure src alt width height caption />`.
 3. Run `npm run concepts:check`. Fix every line it prints.
 4. Credit sources in frontmatter. Link, never copy.
 
-## 6. Not yet built (tracked)
+## 7. Not yet built (tracked)
 
-- #29 reading components: doubt chips after each section, inline expansion, side rail with explored marks, doubt trail across concepts, Shiki in MDX.
 - #30 the full sharding article and its eleven doubts.
 - #31 practice links to daily-challenge questions (`questions.concept_slug`).
 - #32 Learn in the header, related-concept navigation; #33 SEO and Open Graph.
-- #35 ask a doubt (`doubt_submissions`, admin queue, AI-drafted answers); #36 explored marks (`doubt_progress`) and profile coverage.
+- #35 ask a doubt (`doubt_submissions`, admin queue, AI-drafted answers); #36 persisted explored marks (`doubt_progress`) replacing the in-memory set, and profile coverage.

@@ -180,3 +180,9 @@ h3 {
 .prose-akhada th {
   background: var(--bg-elevated);
 }
+.prose-akhada pre.shiki {
+  background: var(--bg-elevated) !important;
+}
+.prose-akhada .callout p + p {
+  margin-top: 0.5rem;
+}

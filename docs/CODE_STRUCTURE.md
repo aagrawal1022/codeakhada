@@ -42,7 +42,7 @@ codeakhada/
 │   ├── leaderboard/             LeaderboardTable, RankBadge
 │   ├── profile/                 StatsGrid, StreakCalendar, TopicAccuracy
 │   ├── admin/                   QuestionForm, ChallengeComposer, QuestionPreview
-│   └── concepts/                Mdx (server-side MDX render), DoubtEntry
+│   └── concepts/                Mdx pipeline (+Callout, Figure, Diagram, highlighter), ConceptArticle, DoubtChips, DoubtAnswer, DoubtRail, DoubtTrail, ConceptReader
 │
 ├── lib/                         Pure logic and infrastructure. No React except in lib/supabase/client.ts.
 │   ├── supabase/
@@ -63,7 +63,8 @@ codeakhada/
 │   │   └── handle.ts            generateGuestHandle(), validateHandle()
 │   ├── concepts/                Learn section content graph (reads content/ with node:fs, server only)
 │   │   ├── schema.ts            zod frontmatter schemas, link grammar, href helpers
-│   │   ├── sections.ts          "##" sections with rehype-slug-compatible ids
+│   │   ├── sections.ts          splitSections(): "##" chunks with rehype-slug-compatible ids, reading time
+│   │   ├── remark-diagram.ts    ```mermaid fences → <Diagram>
 │   │   └── content.ts           loadGraph(), listConcepts(), getConcept(), validateGraph()
 │   └── utils/                   cn(), formatDuration(), ordinal()
 │

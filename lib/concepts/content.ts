@@ -13,7 +13,7 @@ import {
   type Doubt,
   type ResolvedLink,
 } from "./schema";
-import { extractSections } from "./sections";
+import { extractSections, readingMinutes } from "./sections";
 
 /** Repo-relative root of the concept graph. */
 export const CONTENT_ROOT = "content/concepts";
@@ -79,8 +79,9 @@ function readConcepts(problems: string[]): Concept[] {
     }
     const sections = extractSections(parsed.content);
     if (sections.length === 0) problems.push(`${file}: no "##" sections; doubts need a section to anchor to`);
-    const concept: Concept = { ...fm.data, slug, file, body: parsed.content, sections, doubts: [] };
+    const concept: Concept = { ...fm.data, slug, file, body: parsed.content, sections, doubts: [], readingMinutes: 1 };
     concept.doubts = readDoubts(concept, problems);
+    concept.readingMinutes = readingMinutes(concept.body, ...concept.doubts.map((d) => d.body));
     concepts.push(concept);
   }
   return concepts;

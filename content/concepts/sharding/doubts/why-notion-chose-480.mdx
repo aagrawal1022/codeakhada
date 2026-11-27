@@ -1,0 +1,28 @@
+---
+question: Why did Notion pick 480 shards and not 500 or 512?
+anchors: [case-study-notions-480-shards]
+related:
+  - doubt:sharding/when-to-prefer-sharding
+practice: [system-design]
+sources:
+  - title: Herding elephants, lessons learned from sharding Postgres at Notion
+    author: Notion Engineering
+    url: https://www.notion.com/blog/sharding-postgres-at-notion
+  - title: The Great Re-shard, adding Postgres capacity (again) with zero downtime
+    author: Notion Engineering
+    url: https://www.notion.com/blog/the-great-re-shard
+---
+
+Because the number of *logical* shards is fixed for years, while the number of *physical* machines changes every time you grow. You want a logical count that spreads evenly over as many machine counts as possible, so each growth step moves whole shards and leaves every host with the same load.
+
+480 = 2⁵ × 3 × 5. Its divisors include 2, 3, 4, 5, 6, 8, 10, 12, 15, 16, 20, 24, 30, 32, 40, 48, 60, 80, 96, 120, 160 and 240. Notion started with 32 hosts (15 shards each) and later went to 96 hosts (5 shards each). Both are divisors of 480, so both layouts are perfectly balanced, and so would 40, 48, 60, 80, 120 or 160 hosts be.
+
+| Candidate | Factors | Balanced host counts up to 100 |
+|---|---|---|
+| 480 | 2⁵ × 3 × 5 | 2, 3, 4, 5, 6, 8, 10, 12, 15, 16, 20, 24, 30, 32, 40, 48, 60, 80, 96 |
+| 512 | 2⁹ | 2, 4, 8, 16, 32, 64 |
+| 500 | 2² × 5³ | 2, 4, 5, 10, 20, 25, 50, 100 |
+
+512 is a power of two, so the only balanced moves are doublings: 32 hosts, then 64, then 128. Going from 32 to 96 would leave some hosts with 6 shards and others with 5. 500 is worse for Postgres-sized steps: it is not divisible by 3, 32 or 96 at all. A round decimal number looks tidy in a design doc and costs you flexibility for a decade.
+
+The general lesson is to choose a logical shard count with many small prime factors, then treat the mapping from logical shard to physical host as the thing you change.

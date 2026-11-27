@@ -82,6 +82,8 @@ export interface Concept extends ConceptFrontmatter {
   body: string;
   sections: Section[];
   doubts: Doubt[];
+  /** Article plus doubt answers, minutes at 220 wpm. */
+  readingMinutes: number;
 }
 
 export function conceptHref(slug: string) {

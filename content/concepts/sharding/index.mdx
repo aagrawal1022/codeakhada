@@ -21,17 +21,41 @@ sources:
 
 A single Postgres instance can hold a lot of data and serve a lot of traffic, but it is still one machine with one disk, one write path and one failover story. Sharding splits the *rows* of a logical database across several independent databases, called shards. Each shard owns a slice of the data and a slice of the load, and no single machine needs to hold everything.
 
+```mermaid One logical database, three shards
+flowchart LR
+  App[Application] --> R{"Router<br/>shard = hash(workspace_id) mod 3"}
+  R --> S0[(Shard 0)]
+  R --> S1[(Shard 1)]
+  R --> S2[(Shard 2)]
+```
+
 The word that matters is **independent**. Shards do not share a buffer pool, a write-ahead log or a transaction manager. That independence is what buys you scale, and it is also the source of every hard problem on this page.
 
 ## Sharding vs partitioning
 
 Partitioning splits a table into pieces *inside one database*: a `events` table partitioned by month still lives on one server, and a query that spans months is still one query. Sharding places the pieces on *different servers*, so a query that spans shards becomes several queries plus a merge step in your application or a proxy.
 
+<Callout kind="tip" title="Rule of thumb">
+Partition when a *table* is too big to maintain. Shard when a *machine* is too small to serve the writes.
+</Callout>
+
 Most teams partition long before they shard, because partitioning keeps joins, transactions and backups exactly as they were. Sharding is what you reach for when one machine's write throughput or storage is the actual wall.
 
 ## Choosing a shard key
 
 The shard key decides which shard a row lives on. A good key keeps rows that are read together on the same shard, spreads writes evenly, and almost never changes. Notion shards by workspace, because nearly every query in Notion is scoped to one workspace: a page, its blocks and its comments all live together.
+
+```sql
+-- Every table carries the shard key, even where it is redundant,
+-- so the router never has to look anything up.
+create table blocks (
+  workspace_id uuid not null,   -- shard key
+  id           uuid not null,
+  parent_id    uuid,
+  content      jsonb,
+  primary key (workspace_id, id)
+);
+```
 
 A bad key gives you hotspots, where one shard takes most of the traffic, and scatter-gather queries, where a routine lookup has to ask every shard and wait for the slowest one.
 
