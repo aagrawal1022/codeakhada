@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import type { Concept, Doubt } from "@/lib/concepts/schema";
 import { Mdx } from "./mdx";
+import { DoubtPractice } from "./practice-list";
 import { Sources } from "./sources";
 import { TrailLink } from "./trail-link";
 
@@ -33,6 +35,9 @@ export function DoubtAnswer({ doubt, concept, sectionId }: { doubt: Doubt; conce
             </dd>
           </>
         )}
+        <Suspense fallback={null}>
+          <DoubtPractice conceptSlug={concept.slug} doubtSlug={doubt.slug} />
+        </Suspense>
         {doubt.practice.length > 0 && (
           <>
             <dt className="text-fg-muted">Practice topics</dt>

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { startChallengeForm, saveDraftAnswer, submitChallenge } from "@/actions/challenge";
 import { ChallengeRunner } from "@/components/challenge/challenge-runner";
+import { PracticeBacklink } from "@/components/concepts/practice-backlink";
 import { QuestionCard } from "@/components/challenge/question-card";
 import { ButtonLink } from "@/components/ui/pending-link";
 import { PlaySkeleton } from "@/components/ui/skeleton";
@@ -61,6 +62,23 @@ async function Play() {
             {participation.submitted} {participation.submitted === 1 ? "player has" : "players have"} submitted so far.
           </p>
         </div>
+        {challenge.questions.some((q) => q.conceptSlug) && (
+          <section className="mt-6 rounded-card border border-border bg-bg-elevated p-5 text-left text-sm" aria-labelledby="behind-heading">
+            <h2 id="behind-heading" className="font-semibold">
+              While you wait: the concepts behind today&apos;s questions
+            </h2>
+            <ul className="mt-3 space-y-2">
+              {challenge.questions
+                .filter((q) => q.conceptSlug)
+                .map((q) => (
+                  <li key={q.id} className="flex gap-3">
+                    <span className="font-mono text-xs text-fg-muted pt-0.5">Q{q.position}</span>
+                    <PracticeBacklink conceptSlug={q.conceptSlug} doubtSlug={q.doubtSlug} />
+                  </li>
+                ))}
+            </ul>
+          </section>
+        )}
         <div className="mt-6 flex justify-center gap-3">
           <ButtonLink href={`/leaderboard/${yesterdayUtc()}`} variant="secondary">
             Yesterday&apos;s leaderboard

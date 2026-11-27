@@ -53,6 +53,7 @@ codeakhada/
 │   ├── server/                  Service-role and secret-bearing code. `import "server-only"`.
 │   │   ├── admin-client.ts      Service-role Supabase client
 │   │   ├── grader.ts            Claude grading call (structured output)
+│   │   ├── practice.ts          "use cache" queries: closed-day questions per concept, day counts
 │   │   └── env.ts               Typed, validated server env
 │   ├── challenge/
 │   │   ├── date.ts              todayUtc(), isChallengeClosed(), msUntilClose(), parseDateParam()

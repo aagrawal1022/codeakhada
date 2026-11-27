@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import type { QuestionFormState } from "@/actions/admin/questions";
 import type { QuestionWithKey } from "@/lib/server/admin-queries";
+import type { ConceptOption } from "@/lib/concepts/content";
 import type { McqOption, QuestionType } from "@/lib/challenge/types";
 import { DEFAULT_POINTS, QUESTION_TYPE_LABEL } from "@/lib/challenge/types";
 import { Button } from "@/components/ui/button";
@@ -13,12 +14,15 @@ const TYPES: QuestionType[] = ["mcq", "code_output", "subjective", "design"];
 
 interface QuestionFormProps {
   question: QuestionWithKey | null;
+  concepts: ConceptOption[];
   action: (prev: QuestionFormState, formData: FormData) => Promise<QuestionFormState>;
 }
 
-export function QuestionForm({ question, action }: QuestionFormProps) {
+export function QuestionForm({ question, concepts, action }: QuestionFormProps) {
   const [state, formAction, pending] = useActionState(action, { error: null });
   const [type, setType] = useState<QuestionType>(question?.type ?? "mcq");
+  const [concept, setConcept] = useState<string>(question?.concept_slug ?? "");
+  const doubts = concepts.find((c) => c.slug === concept)?.doubts ?? [];
   const [points, setPoints] = useState<number>(question?.default_points ?? DEFAULT_POINTS[type]);
   const options = (question?.options as McqOption[] | null) ?? [];
   const optionText = (key: string) => options.find((o) => o.key === key)?.text ?? "";
@@ -116,6 +120,31 @@ export function QuestionForm({ question, action }: QuestionFormProps) {
           </Field>
         </fieldset>
       )}
+
+      <fieldset className="grid gap-4 rounded-card border border-border p-4 sm:grid-cols-2">
+        <legend className="px-1 text-sm font-semibold">Practises (Learn section)</legend>
+        <Field label="Concept">
+          <select name="concept_slug" value={concept} onChange={(e) => setConcept(e.target.value)} className={input}>
+            <option value="">None</option>
+            {concepts.map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.title}
+                {c.status === "stub" ? " (coming soon)" : ""}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Doubt (optional)">
+          <select name="doubt_slug" defaultValue={question?.doubt_slug ?? ""} className={input} disabled={!concept || doubts.length === 0}>
+            <option value="">Whole concept</option>
+            {doubts.map((d) => (
+              <option key={d.slug} value={d.slug}>
+                {d.question}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </fieldset>
 
       <Field label="Explanation (shown with results)">
         <textarea name="explanation" rows={4} defaultValue={question?.key?.explanation ?? ""} className={input} />

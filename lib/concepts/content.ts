@@ -207,3 +207,43 @@ function buildRelated(concepts: Concept[]) {
     concept.related = [...acc.values()].sort((a, b) => b.via.length - a.via.length || a.title.localeCompare(b.title));
   }
 }
+
+/** What a question's concept and doubt slugs point at, or null if either no longer exists. */
+export interface PracticeTarget {
+  conceptSlug: string;
+  conceptTitle: string;
+  conceptHref: string;
+  /** Present when the question is tied to a specific doubt. */
+  doubt: { slug: string; question: string; href: string } | null;
+}
+
+export function resolvePractice(conceptSlug: string | null, doubtSlug: string | null): PracticeTarget | null {
+  if (!conceptSlug) return null;
+  const concept = getConcept(conceptSlug);
+  if (!concept) return null;
+  const doubt = doubtSlug ? concept.doubts.find((d) => d.slug === doubtSlug) : undefined;
+  if (doubtSlug && !doubt) return null;
+  return {
+    conceptSlug,
+    conceptTitle: concept.title,
+    conceptHref: conceptHref(conceptSlug),
+    doubt: doubt ? { slug: doubt.slug, question: doubt.question, href: doubtHref(conceptSlug, doubt.slug) } : null,
+  };
+}
+
+/** Options for the admin question form: every concept with its doubts. Serialisable. */
+export interface ConceptOption {
+  slug: string;
+  title: string;
+  status: "published" | "stub";
+  doubts: { slug: string; question: string }[];
+}
+
+export function conceptOptions(): ConceptOption[] {
+  return loadGraph().map((c) => ({
+    slug: c.slug,
+    title: c.title,
+    status: c.status,
+    doubts: c.doubts.map((d) => ({ slug: d.slug, question: d.question })),
+  }));
+}

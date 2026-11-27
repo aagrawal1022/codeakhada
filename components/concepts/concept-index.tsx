@@ -13,6 +13,8 @@ export interface IndexConcept {
   difficulty: number;
   readingMinutes: number;
   status: "published" | "stub";
+  /** Closed challenge days with a question tied to this concept. */
+  days: number;
   doubts: { slug: string; question: string }[];
 }
 
@@ -78,6 +80,7 @@ export function ConceptIndex({ concepts }: { concepts: IndexConcept[] }) {
               <p className="mt-2 text-sm text-fg-muted">{c.summary}</p>
               <p className="mt-3 font-mono text-xs text-fg-muted">
                 {c.topics.join(" · ")} · difficulty {c.difficulty}/5 · {c.readingMinutes} min read
+                {c.days > 0 && ` · appeared on ${c.days} day${c.days === 1 ? "" : "s"}`}
               </p>
             </PendingLink>
             {hitDoubts.length > 0 && (

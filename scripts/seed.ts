@@ -27,6 +27,7 @@ import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../lib/supabase/database.types";
+import { getConcept } from "../lib/concepts/content";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
@@ -51,6 +52,9 @@ interface SeedQuestion {
   code?: string;
   language?: string;
   options?: { key: string; text: string }[];
+  /** Learn-section links: content/concepts/<concept>/doubts/<doubt>.mdx must exist. */
+  concept?: string;
+  doubt?: string;
   answer: {
     correct_option?: string;
     accepted_outputs?: string[];
@@ -87,6 +91,12 @@ function validate(q: SeedQuestion, file: string) {
   if (q.type === "code_output" && !(q.answer.accepted_outputs?.length)) throw new Error(`${where}: code_output needs accepted_outputs`);
   if ((q.type === "subjective" || q.type === "design") && !q.answer.rubric) throw new Error(`${where}: needs a rubric`);
   if (!q.answer.explanation) throw new Error(`${where}: needs an explanation`);
+  if (q.doubt && !q.concept) throw new Error(`${where}: doubt needs a concept`);
+  if (q.concept) {
+    const concept = getConcept(q.concept);
+    if (!concept) throw new Error(`${where}: unknown concept "${q.concept}"`);
+    if (q.doubt && !concept.doubts.some((d) => d.slug === q.doubt)) throw new Error(`${where}: "${q.doubt}" is not a doubt of ${q.concept}`);
+  }
 }
 
 async function main() {
@@ -111,6 +121,8 @@ async function main() {
             code: q.code ?? null,
             language: q.language ?? null,
             options: q.type === "mcq" ? q.options : null,
+            concept_slug: q.concept ?? null,
+            doubt_slug: q.concept ? (q.doubt ?? null) : null,
           },
           { onConflict: "source_ref" },
         )

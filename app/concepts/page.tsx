@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { ConceptIndex, type IndexConcept } from "@/components/concepts/concept-index";
 import { listConcepts } from "@/lib/concepts/content";
+import { getPracticeDayCounts } from "@/lib/server/practice";
 
 export const metadata: Metadata = {
   title: "Concepts",
   description: "Interview concepts explained as the doubts people actually have while reading.",
 };
 
-export default function ConceptsPage() {
+export default async function ConceptsPage() {
+  const days = await getPracticeDayCounts();
   const concepts: IndexConcept[] = listConcepts().map((c) => ({
     slug: c.slug,
     title: c.title,
@@ -16,6 +18,7 @@ export default function ConceptsPage() {
     difficulty: c.difficulty,
     readingMinutes: c.readingMinutes,
     status: c.status,
+    days: days[c.slug] ?? 0,
     doubts: c.doubts.map((d) => ({ slug: d.slug, question: d.question })),
   }));
   return (

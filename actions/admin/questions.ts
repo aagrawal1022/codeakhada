@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getAdminSession } from "@/lib/auth/session";
 import { adminClient } from "@/lib/server/admin-client";
 import type { ActionResult } from "@/actions/challenge";
+import { getConcept } from "@/lib/concepts/content";
 
 export interface QuestionFormState {
   error: string | null;
@@ -24,6 +25,9 @@ const baseSchema = z.object({
   code: z.string().max(8000).optional(),
   language: z.string().trim().max(20).optional(),
   explanation: z.string().trim().max(8000),
+  // Learn-section links, validated against the content graph below
+  concept_slug: z.string().trim().max(80).optional(),
+  doubt_slug: z.string().trim().max(80).optional(),
   // mcq
   options: z.array(z.object({ key: z.string(), text: z.string().trim().min(1).max(500) })).optional(),
   correct_option: z.string().optional(),
@@ -64,6 +68,8 @@ function parseForm(formData: FormData) {
     code: str("code") || undefined,
     language: str("language") || undefined,
     explanation: str("explanation"),
+    concept_slug: str("concept_slug") || undefined,
+    doubt_slug: str("doubt_slug") || undefined,
     options,
     correct_option: str("correct_option") || undefined,
     accepted_outputs,
@@ -100,6 +106,14 @@ export async function saveQuestion(_prev: QuestionFormState, formData: FormData)
   if (q.status === "ready" && !q.explanation) {
     return { error: "Add an explanation before marking a question ready." };
   }
+  if (q.doubt_slug && !q.concept_slug) return { error: "A doubt needs its concept." };
+  if (q.concept_slug) {
+    const concept = getConcept(q.concept_slug);
+    if (!concept) return { error: `Unknown concept "${q.concept_slug}".` };
+    if (q.doubt_slug && !concept.doubts.some((d) => d.slug === q.doubt_slug)) {
+      return { error: `"${q.doubt_slug}" is not a doubt of ${concept.title}.` };
+    }
+  }
 
   const db = adminClient();
   const questionRow = {
@@ -112,6 +126,8 @@ export async function saveQuestion(_prev: QuestionFormState, formData: FormData)
     code: q.code ?? null,
     language: q.language ?? null,
     options: q.type === "mcq" ? q.options : null,
+    concept_slug: q.concept_slug ?? null,
+    doubt_slug: q.concept_slug ? (q.doubt_slug ?? null) : null,
   };
 
   let id = q.id;

@@ -20,6 +20,9 @@ export interface PlayerQuestion {
   code: string | null;
   language: string | null;
   options: McqOption[] | null;
+  /** Learn-section links; shown to a player only after they submit (see 03-play-and-submit). */
+  conceptSlug: string | null;
+  doubtSlug: string | null;
 }
 
 export interface PlayerChallenge {

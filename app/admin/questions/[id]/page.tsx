@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { saveQuestion } from "@/actions/admin/questions";
 import { QuestionForm } from "@/components/admin/question-form";
+import { PracticeBacklink } from "@/components/concepts/practice-backlink";
+import { conceptOptions } from "@/lib/concepts/content";
 import { QuestionCard } from "@/components/challenge/question-card";
 import { getQuestionWithKey } from "@/lib/server/admin-queries";
 import type { McqOption } from "@/lib/challenge/types";
@@ -21,7 +23,7 @@ export default async function EditQuestionPage({ params }: PageProps<"/admin/que
           </p>
         )}
         <div className="mt-6">
-          <QuestionForm question={question} action={saveQuestion} />
+          <QuestionForm question={question} concepts={conceptOptions()} action={saveQuestion} />
         </div>
       </div>
       <section>
@@ -39,8 +41,11 @@ export default async function EditQuestionPage({ params }: PageProps<"/admin/que
             code: question.code,
             language: question.language,
             options: (question.options as McqOption[] | null) ?? null,
+            conceptSlug: question.concept_slug,
+            doubtSlug: question.doubt_slug,
           }}
         />
+        <PracticeBacklink conceptSlug={question.concept_slug} doubtSlug={question.doubt_slug} className="mt-3 text-sm" />
       </section>
     </div>
   );

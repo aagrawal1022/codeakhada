@@ -21,7 +21,7 @@ export async function getPublishedChallenge(date: string): Promise<PlayerChallen
 
   const { data: rows, error } = await db
     .from("challenge_questions")
-    .select("position, points, question:questions(id, type, topic, difficulty, prompt, code, language, options)")
+    .select("position, points, question:questions(id, type, topic, difficulty, prompt, code, language, options, concept_slug, doubt_slug)")
     .eq("challenge_date", date)
     .order("position", { ascending: true });
   if (error) throw error;
@@ -41,6 +41,8 @@ export async function getPublishedChallenge(date: string): Promise<PlayerChallen
       code: q.code,
       language: q.language,
       options: (q.options as McqOption[] | null) ?? null,
+      conceptSlug: q.concept_slug,
+      doubtSlug: q.doubt_slug,
     });
   }
 

@@ -31,6 +31,10 @@ Invariants enforced in the database, not in code:
 - `total_score` is a generated column; it cannot drift from its parts.
 - `profiles.handle` matches `^[a-z0-9][a-z0-9-]{2,23}$`.
 
+### Questions and the Learn section (migration 0004)
+
+`questions.concept_slug` and `questions.doubt_slug` (both nullable text, kebab-case checked, `doubt_slug` requires `concept_slug`, partial index on the pair) tie a question to a page under `content/concepts`. The database does not know the content graph, so the admin action and the seed script validate the slugs against it before writing; a slug that later disappears from the repo simply renders no link. The columns are not secret: `getPublishedChallenge` selects them, but the player UI shows them only after the player has submitted (see [03](03-play-and-submit.md)), and the Learn pages list a question's prompt only for closed, published days (`lib/server/practice.ts`). The answer key is never involved.
+
 ## Views
 
 | View | Purpose | Gate |

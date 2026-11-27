@@ -190,10 +190,12 @@ export type Database = {
       questions: {
         Row: {
           code: string | null;
+          concept_slug: string | null;
           created_at: string;
           created_by: string | null;
           default_points: number;
           difficulty: number;
+          doubt_slug: string | null;
           id: string;
           language: string | null;
           options: Json | null;
@@ -207,10 +209,12 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           code?: string | null;
+          concept_slug?: string | null;
           created_at?: string;
           created_by?: string | null;
           default_points?: number;
           difficulty?: number;
+          doubt_slug?: string | null;
           id?: string;
           language?: string | null;
           options?: Json | null;
@@ -223,10 +227,12 @@ export type Database = {
         };
         Update: {
           code?: string | null;
+          concept_slug?: string | null;
           created_at?: string;
           created_by?: string | null;
           default_points?: number;
           difficulty?: number;
+          doubt_slug?: string | null;
           id?: string;
           language?: string | null;
           options?: Json | null;

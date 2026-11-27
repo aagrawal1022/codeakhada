@@ -93,9 +93,20 @@ A doubt may link to a concept that is not written yet. Rather than leave the lin
 
 **Related concepts** (`buildRelated` in `content.ts`, rendered by `RelatedConcepts` at the end of every concept, stubs included) are derived, never hand-written. For concept A, every other concept B that shares a doubt with it: outbound, a doubt on A links to B or to one of B's doubts (shown as the doubt "on this page"); inbound, a doubt on B links to A or to one of A's doubts (shown as the doubt "in B"). Each connection names the doubt and deep-links to it, so the reader sees *why* the two are related. Ordered by number of connections, then title. Adding a `related:` line to any doubt file changes both pages' sections at the next build.
 
-Navigation into the section: "Learn" in the site header (`PendingLink`, visible at every width) and the home page's three featured doubts. "Appeared on N days" on the index waits for `questions.concept_slug` (#31).
+Navigation into the section: "Learn" in the site header (`PendingLink`, visible at every width) and the home page's three featured doubts. "Appeared on N days" on the index comes from `getPracticeDayCounts()` (§7).
 
-## 7. Adding content
+## 7. Practice links
+
+Questions can name the concept and doubt they practise (`questions.concept_slug`, `questions.doubt_slug`, migration 0004). Set in the admin question form (concept select, then a doubt select filtered to that concept) or in seed JSON (`concept`, `doubt`); both validate against the graph with `getConcept()` and refuse unknown slugs. The graph never reads the database at build time for links; it only resolves slugs it is given.
+
+Two directions:
+
+- **Question → doubt.** `PracticeBacklink` (`components/concepts/practice-backlink.tsx`) resolves the pair with `resolvePractice()` and renders "This tests Concept → Question". Shown on the locked `/play` screen after submission, on the admin question page, and, once #9 lands, under each explanation on the results page. Never during an open attempt.
+- **Doubt → questions.** `lib/server/practice.ts` queries `challenge_questions` joined to published challenges and questions with the slug, **closed days only** (`challenge_date < today_utc`), cached with `"use cache"` and `cacheLife("hours")` so the static concept page is not made dynamic and the database is hit at most hourly per concept. `ConceptPractice` renders a "Practice" section at the end of a published concept (date, position, type, prompt, linking to that day's leaderboard until the results page exists); `DoubtPractice` renders the subset tied to one doubt inside its answer as "Practised on". Both are `<Suspense>` islands with a null fallback, so a concept with no practice yet shows nothing. `getPracticeDayCounts()` feeds "appeared on N days" on the index.
+
+Because the cache lasts up to an hour, a question appears in Practice up to an hour after its day closes. A question's prompt is the only thing shown; the answer key is never queried here.
+
+## 8. Adding content
 
 1. New concept: create `content/concepts/<slug>/index.mdx` with the frontmatter above and at least one `##` section. Keep heading text plain (no inline code or links) so the derived id is predictable.
 2. New doubt: create `content/concepts/<slug>/doubts/<doubt-slug>.mdx`. Anchor it to the section ids where the doubt arises (the first anchor is where its deep link lands) and link it onward to at least one concept or doubt. Two to six paragraphs that resolve that one doubt.
@@ -103,8 +114,7 @@ Navigation into the section: "Learn" in the site header (`PendingLink`, visible 
 3. Run `npm run concepts:check`. Fix every line it prints.
 4. Credit sources in frontmatter. Link, never copy.
 
-## 8. Not yet built (tracked)
+## 9. Not yet built (tracked)
 
-- #31 practice links to daily-challenge questions (`questions.concept_slug`).
 - #32 Learn in the header, related-concept navigation; #33 SEO and Open Graph.
 - #35 ask a doubt (`doubt_submissions`, admin queue, AI-drafted answers); #36 persisted explored marks (`doubt_progress`) replacing the in-memory set, and profile coverage.

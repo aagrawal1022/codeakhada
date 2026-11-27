@@ -105,3 +105,7 @@ Details worth knowing:
 | Question edited by an admin mid-day | Players see the new text on next load; scores use the answer key at submit time. Admin UI warns when editing a used question. |
 | Answer longer than 6,000 chars | Rejected by zod at save and at submit. The textarea shows a counter. |
 | Blank answers | Allowed; scored 0. The confirm dialog states how many are blank. |
+
+## Concepts behind the day (after submit)
+
+Once a player has submitted, the locked screen lists "the concepts behind today's questions": for each question with a `concept_slug`, `PracticeBacklink` renders "This tests Sharding → Why did Notion pick 480…" with links into the Learn section. It is shown only in the submitted state, never during the attempt, because naming the doubt a question tests is a hint. The results page (#9) will render the same component under each explanation.

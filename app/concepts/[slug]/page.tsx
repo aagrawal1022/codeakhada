@@ -6,6 +6,7 @@ import { ConceptArticle } from "@/components/concepts/concept-article";
 import { DoubtRail } from "@/components/concepts/doubt-rail";
 import { DoubtTrail } from "@/components/concepts/doubt-trail";
 import { ConceptReader } from "@/components/concepts/reader-context";
+import { ConceptPractice } from "@/components/concepts/practice-list";
 import { RelatedConcepts } from "@/components/concepts/related-concepts";
 import { Sources } from "@/components/concepts/sources";
 import { PendingLink } from "@/components/ui/pending-link";
@@ -69,6 +70,11 @@ async function ConceptBody({ params }: { params: PageProps<"/concepts/[slug]">["
             </Callout>
           )}
           <ConceptArticle concept={concept} />
+          {concept.status === "published" && (
+            <Suspense fallback={null}>
+              <ConceptPractice conceptSlug={concept.slug} />
+            </Suspense>
+          )}
           <RelatedConcepts related={concept.related} />
           <Sources sources={concept.sources} className="mt-14 border-t border-border pt-6" />
           <p className="mt-6 text-xs text-fg-faint">Updated {concept.updatedAt}</p>

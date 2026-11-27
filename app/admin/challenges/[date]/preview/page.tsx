@@ -34,6 +34,8 @@ export default async function PreviewDayPage({ params }: PageProps<"/admin/chall
                 code: q.code,
                 language: q.language,
                 options: (q.options as McqOption[] | null) ?? null,
+                conceptSlug: q.concept_slug,
+                doubtSlug: q.doubt_slug,
               }}
             />
             <div className="mx-4 rounded-b-card border border-t-0 border-accent/30 bg-accent/5 px-4 py-3 text-sm">
