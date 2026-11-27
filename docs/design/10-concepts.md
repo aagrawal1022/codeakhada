@@ -117,7 +117,15 @@ A learner should see which doubts they have not asked themselves yet. Coverage i
 - **Profile.** `/u/[handle]` has a "Learning" section: every published concept with "x of n doubts explored" and a bar, from `getCoverage(userId)`. Profiles are public, so coverage is public too.
 - **Not yet.** Ranking "popular" doubts by how many learners explored them (replacing `featured`), and coverage on the index cards for the signed-in learner.
 
-## 9. Adding content
+## 9. Ask a doubt
+
+The curated doubt set is a guess at what readers will ask; what they actually ask is the product. Under every section of a published concept, `AskDoubt` offers "Ask a doubt about <section>". It opens a small form (10 to 500 characters). While typing, the box compares the words with the concept's existing doubt questions and, on two or more shared significant words, shows up to three "already answered on this page?" links that open the matching chip. Signed-out visitors are sent to sign in; a guest account is enough.
+
+`submitDoubt` stores the row (`doubt_submissions`, [07](07-data-model-and-security.md)) after a session check and a rate limit of five per hour per user. The learner's own submissions on the concept arrive with the same server island that brings explored marks (`ExploredLoader` → `ExploredHydrator` → reader state `mine`) and render under the section they were asked on with a status: *waiting*, *answered*, *merged* or *dismissed*. An answer is shown only once the owner released it (status `answered` or `merged`); an unapproved AI draft stored on the row never reaches the asker.
+
+The owner's side is the admin queue, documented in [06](06-admin.md): draft with Claude, edit, answer, and "Merge into content", which produces the doubt file text for a pull request. The graph is never written to from the app; a merged doubt enters the repo like any other, gets validated at build, and from then on appears as a chip for everyone.
+
+## 10. Adding content
 
 1. New concept: create `content/concepts/<slug>/index.mdx` with the frontmatter above and at least one `##` section. Keep heading text plain (no inline code or links) so the derived id is predictable.
 2. New doubt: create `content/concepts/<slug>/doubts/<doubt-slug>.mdx`. Anchor it to the section ids where the doubt arises (the first anchor is where its deep link lands) and link it onward to at least one concept or doubt. Two to six paragraphs that resolve that one doubt.
@@ -125,7 +133,6 @@ A learner should see which doubts they have not asked themselves yet. Coverage i
 3. Run `npm run concepts:check`. Fix every line it prints.
 4. Credit sources in frontmatter. Link, never copy.
 
-## 10. Not yet built (tracked)
+## 11. Not yet built (tracked)
 
 - #32 Learn in the header, related-concept navigation; #33 SEO and Open Graph.
-- #35 ask a doubt (`doubt_submissions`, admin queue, AI-drafted answers).

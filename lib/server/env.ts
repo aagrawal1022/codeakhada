@@ -10,6 +10,8 @@ export function serverEnv() {
     serviceRoleKey,
     anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? null,
     graderModel: process.env.GRADER_MODEL || "claude-opus-5-5",
+    /** Drafts answers to learner doubts for the admin queue; falls back to the grader model. */
+    drafterModel: process.env.DRAFTER_MODEL || process.env.GRADER_MODEL || "claude-opus-5-5",
     siteUrl: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
   };
 }

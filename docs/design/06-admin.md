@@ -83,3 +83,14 @@ update public.profiles set is_admin = true where handle = '<your-handle>';
 ```
 
 No UI or action can do this, by design.
+
+## Learner doubts queue (`/admin/doubts`)
+
+Learners ask doubts under any section of a published concept (see [10](10-concepts.md) §9). The queue lists every submission, open ones first: concept → section, the question, the asker's handle, when. Each row expands to:
+
+1. **Draft with Claude** (`draftDoubt`): sends the whole article, the existing doubts with their answers, the allowed related links and the learner's question (marked untrusted) to the drafter model with structured output. The draft lands in the textarea and is stored on the row so a reload keeps it, but the status does not change and the asker cannot see it.
+2. **Answer** (`answerDoubt`): stores the edited text, sets `answered`. The asker sees it under the section on their next visit.
+3. **Merge into content** (`mergeDoubtFile`): produces the doubt file for `content/concepts/<concept>/doubts/<slug>.mdx` from the question, the section as its anchor, the chosen related links and the answer, validated with the same schema the build uses, with a Copy button. The owner creates the file, runs `npm run concepts:check`, opens a pull request, then presses **Mark merged**. Nothing in the admin writes to the repo.
+4. **Dismiss** / **Reopen** (`setDoubtStatus`).
+
+The dashboard shows how many doubts are waiting.

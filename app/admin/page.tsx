@@ -3,11 +3,12 @@ import { connection } from "next/server";
 import { formatDateLong, todayUtc } from "@/lib/challenge/date";
 import { QUESTION_TYPE_LABEL } from "@/lib/challenge/types";
 import { countReadyByType, getGradingFailures, getUpcomingDays } from "@/lib/server/admin-queries";
+import { countOpenDoubts } from "@/lib/server/doubt-queries";
 import { cn } from "@/lib/utils/format";
 
 export default async function AdminHome() {
   await connection();
-  const [days, ready, failures] = await Promise.all([getUpcomingDays(10), countReadyByType(), getGradingFailures()]);
+  const [days, ready, failures, openDoubts] = await Promise.all([getUpcomingDays(10), countReadyByType(), getGradingFailures(), countOpenDoubts()]);
   const today = todayUtc();
 
   return (
@@ -58,6 +59,15 @@ export default async function AdminHome() {
             Failed AI grades: <span className={cn("font-mono", failures > 0 ? "text-danger" : "text-fg")}>{failures}</span>
           </p>
           <p className="mt-2 text-xs text-fg-faint">Retry from the results tooling in milestone 2.</p>
+        </div>
+        <div className="rounded-card border border-border bg-surface p-5">
+          <h2 className="font-semibold">Learner doubts</h2>
+          <p className="mt-3 text-sm text-fg-muted">
+            Waiting for an answer: <span className={cn("font-mono", openDoubts > 0 ? "text-accent" : "text-fg")}>{openDoubts}</span>
+          </p>
+          <Link href="/admin/doubts" className="mt-2 inline-block text-xs text-accent hover:text-accent-strong">
+            Open the queue →
+          </Link>
         </div>
       </section>
     </div>

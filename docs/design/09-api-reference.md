@@ -40,6 +40,16 @@ type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: s
 |---|---|---|---|---|---|
 | `setDoubtExplored({concept, doubt, explored})` | user (guests included) | kebab-case slugs; boolean; the pair must exist in the content graph | upsert or delete one `doubt_progress` row; revalidate `/u/<handle>` | `{ok:true}` | "Sign in to keep your progress.", "Invalid doubt.", "Unknown doubt.", "Could not save your progress." |
 
+## Learner doubts (`actions/doubts.ts`)
+
+| Action | Auth | Input (zod) | Side effects | Returns | Errors |
+|---|---|---|---|---|---|
+| `submitDoubt({concept, section, question})` | user (guests included) | slugs; question 10–500 chars; section must exist on the concept | insert `doubt_submissions`; refuses the sixth submission within an hour per user | `{ok:true, data: MyDoubt}` | "Sign in to ask a doubt.", length messages, "Unknown section.", "You have asked a lot in the last hour. Try again later.", "Could not save your doubt." |
+| `draftDoubt({id})` | admin | uuid | calls Claude (`DRAFTER_MODEL`, structured output) with the article, existing doubts and allowed links; stores the draft in `answer` while status is `submitted`; never changes status | `{ok:true, data: {answer, related[], suggestedQuestion}}` | "Admins only.", "Not found.", "ANTHROPIC_API_KEY is not set; cannot draft.", drafter refusal or parse errors |
+| `answerDoubt({id, answer})` | admin | uuid; 10–6000 chars | status `answered`, `answered_at`; revalidate `/admin/doubts` | `{ok:true}` | "Admins only.", length message |
+| `setDoubtStatus({id, status})` | admin | `submitted` / `merged` / `dismissed` | updates status; revalidate `/admin/doubts` | `{ok:true}` | "Admins only.", "Invalid status." |
+| `mergeDoubtFile({id, question, slug?, related[], body})` | admin | question 10–200; related in the link grammar and in the allowed set; body 10–6000 | none (pure): builds the MDX file text with `anchors: [section]`, validates it with the content schema, reports a slug clash | `{ok:true, data: {path, text, problems[]}}` | "Admins only.", "Not found.", "Concept no longer exists." |
+
 ## Admin: questions (`actions/admin/questions.ts`)
 
 | Action | Auth | Input | Side effects | Returns |
@@ -71,6 +81,8 @@ Validation errors come back as `"<field>: <message>"`, plus type-specific checks
 | `listQuestions`, `getQuestionWithKey`, `getUpcomingDays`, `getComposerData`, `getGradingFailures`, `countReadyByType` | `lib/server/admin-queries.ts` | admin pages |
 | `getPracticeForConcept(slug)`, `getPracticeDayCounts()` | `lib/server/practice.ts` (`"use cache"`, hourly) | `/concepts`, `/concepts/[slug]` |
 | `getExploredForConcept(userId, slug)`, `getCoverage(userId)` | `lib/server/progress.ts` | `/concepts/[slug]` (server island), `/u/[handle]` |
+| `listDoubtSubmissions()`, `getMyDoubtSubmissions(userId, slug)`, `countOpenDoubts()` | `lib/server/doubt-queries.ts` | `/admin/doubts`, `/concepts/[slug]` (server island), `/admin` |
+| `draftDoubtAnswer({conceptSlug, sectionId, question})` | `lib/server/doubt-drafter.ts` | `draftDoubt` |
 
 ## Pages and what they require
 

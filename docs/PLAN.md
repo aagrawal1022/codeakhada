@@ -180,6 +180,7 @@ The model id is an env var (`GRADER_MODEL`) so switching needs no code change.
 | `SUPABASE_SERVICE_ROLE_KEY` | server only | Grading, reveal, admin writes |
 | `ANTHROPIC_API_KEY` | server only | Grader |
 | `GRADER_MODEL` | server only | Defaults to `claude-opus-5-5` |
+| `DRAFTER_MODEL` | server only | Drafts answers to learner doubts; defaults to `GRADER_MODEL` |
 | `NEXT_PUBLIC_SITE_URL` | public | OAuth redirects, share links |
 
 Repo ships `.env.example` with empty values. `.env.local` is gitignored.

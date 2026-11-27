@@ -31,6 +31,10 @@ Invariants enforced in the database, not in code:
 - `total_score` is a generated column; it cannot drift from its parts.
 - `profiles.handle` matches `^[a-z0-9][a-z0-9-]{2,23}$`.
 
+### Learner doubts (migration 0006)
+
+`doubt_submissions (id, user_id, concept_slug, section_id, question, status, answer, answered_at, created_at)` with `status` in `submitted | answered | merged | dismissed`. `answer` may hold an unapproved AI draft while status is `submitted`; the asker's query (`getMyDoubtSubmissions`) returns `answer` only for `answered` and `merged`, so a draft never leaks. Accepted doubts become files in `content/concepts`; the row is then marked `merged` and stays as the record of who asked. `user_id` is set for guests too and nulled only if the profile is deleted.
+
 ### Learner progress (migration 0005)
 
 `doubt_progress (user_id, concept_slug, doubt_slug, explored_at)`, primary key on the three. One row means the learner explored that doubt. Guests have a real `auth.users` id, so their rows persist and survive linking Google (same id). Rows whose doubt no longer exists in the repo are ignored when counting. Deleting a profile cascades.
@@ -65,6 +69,7 @@ Grants are revoked wholesale for `anon` and `authenticated`, then re-granted nar
 | leaderboard_daily | select | select | view gate |
 | challenge_participation | select | select | view gate |
 | my_results | none | select | view gate |
+| doubt_submissions | none | select own; insert(user_id, concept_slug, section_id, question) own | `user_id = auth.uid()`; the app inserts via `submitDoubt` (rate limited) and answers via admin actions with the service role |
 | doubt_progress | none | select, insert, delete own rows | `user_id = auth.uid()`; written via `setDoubtExplored` with the service role after a session check, the grants are defence in depth |
 
 Writes: no client role has `insert`, `update` or `delete` on any table except the profile columns above. Every write goes through a Server Action using the service role after verifying the session.

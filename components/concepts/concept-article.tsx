@@ -1,5 +1,6 @@
 import type { Concept } from "@/lib/concepts/schema";
 import { splitSections } from "@/lib/concepts/sections";
+import { AskDoubt } from "./ask-doubt";
 import { DoubtAnswer } from "./doubt-answer";
 import { DoubtChips, type ChipItem } from "./doubt-chips";
 import { Mdx } from "./mdx";
@@ -7,6 +8,7 @@ import { Mdx } from "./mdx";
 /** The article, section by section, each followed by the doubts anchored to it. */
 export function ConceptArticle({ concept }: { concept: Concept }) {
   const { intro, sections } = splitSections(concept.body);
+  const existing = concept.doubts.map((d) => ({ slug: d.slug, question: d.question }));
   return (
     <div>
       {intro && <Mdx source={intro} className="mt-8 text-base" />}
@@ -28,6 +30,9 @@ export function ConceptArticle({ concept }: { concept: Concept }) {
             </h2>
             <Mdx source={section.body} className="mt-3 text-base" />
             {items.length > 0 && <DoubtChips sectionId={section.id} items={items} />}
+            {concept.status === "published" && (
+              <AskDoubt conceptSlug={concept.slug} sectionId={section.id} sectionTitle={section.title} existing={existing} />
+            )}
           </section>
         );
       })}

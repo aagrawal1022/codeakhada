@@ -55,6 +55,8 @@ codeakhada/
 │   │   ├── grader.ts            Claude grading call (structured output)
 │   │   ├── practice.ts          "use cache" queries: closed-day questions per concept, day counts
 │   │   ├── progress.ts          explored marks per learner, coverage per concept
+│   │   ├── doubt-queries.ts     learner doubt submissions: queue, own, open count
+│   │   ├── doubt-drafter.ts     Claude draft for a learner doubt (structured output)
 │   │   └── env.ts               Typed, validated server env
 │   ├── challenge/
 │   │   ├── date.ts              todayUtc(), isChallengeClosed(), msUntilClose(), parseDateParam()

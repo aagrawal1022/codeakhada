@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { setDoubtExplored } from "@/actions/concepts";
 import { doubtAnchorId } from "@/lib/concepts/schema";
+import type { MyDoubt } from "@/lib/server/doubt-queries";
 
 interface ReaderState {
   /** Doubts whose answer is expanded right now. */
@@ -15,7 +16,10 @@ interface ReaderState {
   toggle: (slug: string) => void;
   /** Mark explored (after three seconds in view, or by hand in the rail). Persists when signed in. */
   setExplored: (slug: string, value: boolean) => void;
-  hydrate: (explored: string[], signedIn: boolean) => void;
+  /** The learner's own doubt submissions on this concept, with answers once released. */
+  mine: MyDoubt[];
+  addMine: (doubt: MyDoubt) => void;
+  hydrate: (explored: string[], signedIn: boolean, mine: MyDoubt[]) => void;
 }
 
 const ReaderContext = createContext<ReaderState | null>(null);
@@ -27,6 +31,7 @@ export function ConceptReader({ conceptSlug, children }: { conceptSlug: string; 
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const [explored, setExploredSet] = useState<ReadonlySet<string>>(() => new Set());
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [mine, setMine] = useState<MyDoubt[]>([]);
   const signedInRef = useRef<boolean | null>(null);
 
   const show = useCallback((slug: string) => {
@@ -74,9 +79,12 @@ export function ConceptReader({ conceptSlug, children }: { conceptSlug: string; 
     [conceptSlug],
   );
 
-  const hydrate = useCallback((fromServer: string[], isSignedIn: boolean) => {
+  const addMine = useCallback((doubt: MyDoubt) => setMine((prev) => [...prev, doubt]), []);
+
+  const hydrate = useCallback((fromServer: string[], isSignedIn: boolean, fromServerMine: MyDoubt[]) => {
     signedInRef.current = isSignedIn;
     setSignedIn(isSignedIn);
+    setMine(fromServerMine);
     setExploredSet((prev) => {
       const next = new Set(prev);
       for (const slug of fromServer) next.add(slug);
@@ -96,8 +104,8 @@ export function ConceptReader({ conceptSlug, children }: { conceptSlug: string; 
   }, [show]);
 
   const value = useMemo(
-    () => ({ open, explored, signedIn, show, toggle, setExplored, hydrate }),
-    [open, explored, signedIn, show, toggle, setExplored, hydrate],
+    () => ({ open, explored, signedIn, show, toggle, setExplored, mine, addMine, hydrate }),
+    [open, explored, signedIn, show, toggle, setExplored, mine, addMine, hydrate],
   );
   return <ReaderContext.Provider value={value}>{children}</ReaderContext.Provider>;
 }

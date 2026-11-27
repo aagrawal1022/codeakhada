@@ -30,6 +30,10 @@ async function AdminGate({ children }: { children: ReactNode }) {
         <PendingLink href="/admin/questions/new" className="inline-flex items-center gap-1.5 text-fg-muted hover:text-fg">
           New question
         </PendingLink>
+        <span className="text-fg-faint">/</span>
+        <PendingLink href="/admin/doubts" className="inline-flex items-center gap-1.5 text-fg-muted hover:text-fg">
+          Doubts
+        </PendingLink>
       </nav>
       {children}
     </div>

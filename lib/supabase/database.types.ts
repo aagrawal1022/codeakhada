@@ -134,6 +134,51 @@ export type Database = {
           },
         ];
       };
+      doubt_submissions: {
+        Row: {
+          answer: string | null;
+          answered_at: string | null;
+          concept_slug: string;
+          created_at: string;
+          id: string;
+          question: string;
+          section_id: string;
+          status: Database["public"]["Enums"]["doubt_submission_status"];
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          answer?: string | null;
+          answered_at?: string | null;
+          concept_slug: string;
+          created_at?: string;
+          id?: string;
+          question: string;
+          section_id: string;
+          status?: Database["public"]["Enums"]["doubt_submission_status"];
+          user_id?: string | null;
+        };
+        Update: {
+          answer?: string | null;
+          answered_at?: string | null;
+          concept_slug?: string;
+          created_at?: string;
+          id?: string;
+          question?: string;
+          section_id?: string;
+          status?: Database["public"]["Enums"]["doubt_submission_status"];
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "doubt_submissions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           avatar_url: string | null;
@@ -505,6 +550,7 @@ export type Database = {
     };
     Enums: {
       challenge_status: "draft" | "published";
+      doubt_submission_status: "submitted" | "answered" | "merged" | "dismissed";
       grading_status: "pending" | "graded" | "failed";
       question_status: "draft" | "ready" | "archived";
       question_type: "mcq" | "code_output" | "subjective" | "design";
@@ -627,6 +673,7 @@ export const Constants = {
   public: {
     Enums: {
       challenge_status: ["draft", "published"],
+      doubt_submission_status: ["submitted", "answered", "merged", "dismissed"],
       grading_status: ["pending", "graded", "failed"],
       question_status: ["draft", "ready", "archived"],
       question_type: ["mcq", "code_output", "subjective", "design"],
