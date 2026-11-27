@@ -9,7 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function ConceptsPage() {
-  const concepts = listConcepts();
+  const all = listConcepts();
+  const concepts = all.filter((c) => c.status === "published");
+  const stubs = all.filter((c) => c.status === "stub");
   return (
     <div className="max-w-3xl mx-auto">
       <p className="text-sm font-semibold uppercase tracking-[0.2em] text-accent">Learn</p>
@@ -39,6 +41,21 @@ export default function ConceptsPage() {
           </li>
         ))}
       </ul>
+      {stubs.length > 0 && (
+        <section className="mt-12">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-fg-muted">Coming soon</h2>
+          <p className="mt-1 text-sm text-fg-muted">Doubts on the pages above already point here. Each gets its own page and doubt set.</p>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {stubs.map((c) => (
+              <li key={c.slug}>
+                <PendingLink href={conceptHref(c.slug)} className="inline-flex rounded-xl border border-border px-3 py-1.5 text-sm text-fg-muted hover:border-accent hover:text-fg">
+                  {c.title}
+                </PendingLink>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

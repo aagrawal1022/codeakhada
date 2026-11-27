@@ -17,14 +17,21 @@ export const SourceSchema = z.object({
   note: z.string().min(1).optional(),
 });
 
-export const ConceptFrontmatterSchema = z.object({
-  title: z.string().min(1),
-  summary: z.string().min(1),
-  topics: z.array(slug).min(1),
-  difficulty: z.number().int().min(1).max(5),
-  updatedAt: isoDate,
-  sources: z.array(SourceSchema).min(1),
-});
+export const ConceptFrontmatterSchema = z
+  .object({
+    title: z.string().min(1),
+    summary: z.string().min(1),
+    topics: z.array(slug).min(1),
+    difficulty: z.number().int().min(1).max(5),
+    updatedAt: isoDate,
+    sources: z.array(SourceSchema).default([]),
+    /** A stub exists so links to it are never dead; it is listed as "coming soon" and has no doubts yet. */
+    status: z.enum(["published", "stub"]).default("published"),
+  })
+  .refine((c) => c.status === "stub" || c.sources.length > 0, {
+    message: "a published concept needs at least one source",
+    path: ["sources"],
+  });
 
 /** `concept:<slug>` or `doubt:<concept-slug>/<doubt-slug>`. */
 export const RELATED_RE = /^(?:concept:([a-z0-9-]+)|doubt:([a-z0-9-]+)\/([a-z0-9-]+))$/;
@@ -82,8 +89,10 @@ export interface Concept extends ConceptFrontmatter {
   body: string;
   sections: Section[];
   doubts: Doubt[];
-  /** Article plus doubt answers, minutes at 220 wpm. */
+  /** Article only, minutes at 220 wpm. */
   readingMinutes: number;
+  /** Doubts elsewhere that link to this concept or to one of its doubts. */
+  inbound: ResolvedLink[];
 }
 
 export function conceptHref(slug: string) {

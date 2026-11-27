@@ -1,0 +1,23 @@
+---
+question: How do IDs stay unique across shards?
+anchors: [choosing-the-shard-key]
+related:
+  - concept:id-generation
+  - doubt:sharding/cross-shard-joins-and-transactions
+practice: [system-design, databases]
+sources:
+  - title: RFC 9562, Universally Unique IDentifiers (UUIDs)
+    url: https://www.rfc-editor.org/rfc/rfc9562
+  - title: Sharding and IDs at Instagram
+    url: https://medium.com/instagram-engineering/sharding-ids-at-instagram-1cf5a71e5a5c
+---
+
+A `serial` column stops working the moment there is more than one database, because each shard would hand out 1, 2, 3 independently and two different rows would share an ID. You need identifiers that are unique without the shards talking to each other.
+
+**Random UUIDs** (version 4) are the simplest answer: 122 random bits, generated anywhere, collision probability you can ignore. Notion uses UUIDs and gets a bonus from it, since a uniform UUID space is what lets them slice workspaces into 480 equal buckets. The cost is index locality: random keys scatter inserts across a B-tree, which hurts write throughput and cache hit rates on large tables.
+
+**Time-ordered IDs** fix that. Twitter's Snowflake packs a 41-bit millisecond timestamp, a 10-bit machine ID and a 12-bit per-millisecond sequence into 64 bits, so IDs sort by creation time and no coordination is needed as long as machine IDs are unique. UUID version 7, standardised in RFC 9562 in 2024, does the same inside a UUID: a 48-bit Unix timestamp followed by random bits. New rows append to the end of the index instead of landing everywhere.
+
+**Shard-aware IDs** go one step further and encode the shard in the identifier. Instagram's scheme, generated inside each Postgres shard by a function, combines a timestamp, the logical shard ID and a per-shard sequence, so given any ID you can tell which shard holds the row without a lookup. That removes a whole class of scatter-gather queries at the price of binding the ID format to your shard layout.
+
+Whichever you choose, generate it where the write happens and never in a central counter. The central counter is one more single machine, and you sharded to stop having those.

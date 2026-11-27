@@ -79,9 +79,17 @@ function readConcepts(problems: string[]): Concept[] {
     }
     const sections = extractSections(parsed.content);
     if (sections.length === 0) problems.push(`${file}: no "##" sections; doubts need a section to anchor to`);
-    const concept: Concept = { ...fm.data, slug, file, body: parsed.content, sections, doubts: [], readingMinutes: 1 };
+    const concept: Concept = {
+      ...fm.data,
+      slug,
+      file,
+      body: parsed.content,
+      sections,
+      doubts: [],
+      readingMinutes: readingMinutes(parsed.content),
+      inbound: [],
+    };
     concept.doubts = readDoubts(concept, problems);
-    concept.readingMinutes = readingMinutes(concept.body, ...concept.doubts.map((d) => d.body));
     concepts.push(concept);
   }
   return concepts;
@@ -136,7 +144,9 @@ function resolveLinks(concepts: Concept[], problems: string[]) {
           problems.push(`${doubt.file}: related "${raw}" points to unknown concept "${ref.concept}"`);
           return [];
         }
+        const backlink: ResolvedLink = { kind: "doubt", href: doubtHref(doubt.concept, doubt.slug), label: doubt.question, concept: doubt.concept };
         if (ref.kind === "concept") {
+          target.inbound.push(backlink);
           return [{ kind: "concept", href: conceptHref(target.slug), label: target.title, concept: target.slug }];
         }
         if (ref.concept === doubt.concept && ref.doubt === doubt.slug) {
@@ -148,6 +158,7 @@ function resolveLinks(concepts: Concept[], problems: string[]) {
           problems.push(`${doubt.file}: related "${raw}" points to unknown doubt "${ref.doubt}" in ${target.slug}`);
           return [];
         }
+        if (target.slug !== doubt.concept) target.inbound.push(backlink);
         return [{ kind: "doubt", href: doubtHref(target.slug, targetDoubt.slug), label: targetDoubt.question, concept: target.slug }];
       });
     }

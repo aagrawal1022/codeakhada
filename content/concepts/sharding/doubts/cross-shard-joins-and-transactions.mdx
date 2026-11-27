@@ -1,0 +1,19 @@
+---
+question: What happens to a JOIN or a transaction across shards?
+anchors: [choosing-the-shard-key, sharding-vs-partitioning]
+related:
+  - doubt:sharding/choosing-a-shard-key
+  - doubt:sharding/unique-ids-across-shards
+practice: [databases, system-design]
+sources:
+  - title: Citus documentation, distributed transactions
+    url: https://docs.citusdata.com/en/stable/develop/reference_workarounds.html
+---
+
+They stop being free. On one database a join between `pages` and `comments` is a single plan the optimiser can reorder. Across shards, if the two tables are not co-located by the same key, the database has nothing to join: the rows are on different machines that do not know about each other.
+
+**Joins.** The first answer is to make them unnecessary. Co-locate by shard key so that a page and its comments always share a shard, and the join is local again. When that is impossible, you have scatter-gather (query every shard, merge in the application or a proxy), denormalisation (copy the fields you need onto the row that has them), or a reference table (small, rarely changing tables such as currencies copied in full to every shard). Each buys a local join at the price of extra storage or extra writes.
+
+**Transactions.** A transaction that touches two shards needs two-phase commit: a coordinator asks every participant to prepare, and only when all say yes does it tell them to commit. Postgres supports `PREPARE TRANSACTION`, and systems such as Citus and Vitess use it under the hood. It works, and it is slow, holds locks across the network, and leaves "in doubt" transactions to clean up when a coordinator dies mid-commit.
+
+Most teams design them away instead. Pick a shard key so that the operations that must be atomic are within one shard. For the rest, use sagas: a sequence of local transactions with a compensating action for each, accepting that the system is briefly inconsistent between steps. Notion's key choice is the illustration: because a block, its page and its workspace share a shard, almost nothing a user does needs to span two.

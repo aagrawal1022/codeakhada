@@ -1,0 +1,24 @@
+---
+question: How do you add shards or re-shard without downtime?
+anchors: [case-study-notions-480-shards, three-strategies-and-consistent-hashing]
+related:
+  - doubt:sharding/why-notion-chose-480
+  - doubt:sharding/consistent-hashing-and-notion
+  - concept:replication
+practice: [system-design]
+sources:
+  - title: The Great Re-shard, adding Postgres capacity (again) with zero downtime
+    author: Notion Engineering
+    url: https://www.notion.com/blog/the-great-re-shard
+  - title: Herding elephants, lessons learned from sharding Postgres at Notion
+    author: Garrett Fidalgo, Notion
+    url: https://www.notion.com/blog/sharding-postgres-at-notion
+---
+
+The trick is to never move a key between logical shards; only move logical shards between machines. That is why the fixed-bucket design matters. If you shard with `hash(key) mod 32` and go to 96 machines, almost every key changes shard and you are copying the whole dataset while serving traffic. If you shard into 480 buckets and go from 32 to 96 machines, each bucket moves whole, and the application's routing never changes.
+
+Notion's 2023 re-shard is the worked example. Each old instance held 15 schemas; each new instance would hold 5. For every old instance they created three Postgres logical replication publications, one per group of five schemas, and each new instance subscribed to one. Replication copied history and then streamed live changes. Two details made it fast and safe: indexes were created after the copy, which cut sync time from three days to twelve hours, and "dark reads" sent a sample of real queries to the new instance one second later and compared results, which came back near-identical.
+
+The switchover was done per database with PgBouncer, the connection pooler that already sat in front of every shard. The script paused traffic for that database, confirmed the subscription had caught up, pointed the shard mapping at the new instance, revoked the application's login on the old one, reversed the replication stream so the old instance now followed the new one (the rollback path), and resumed. Worst case a user saw a spinner for about a second. No downtime was observed.
+
+Compare with 2021, when the same company moved from one instance to 32. There was no existing shard boundary to move along, so they double-wrote through an audit log, backfilled for three days, verified, and still needed five minutes of scheduled downtime to drain the catch-up script. The lesson is not that re-sharding is easy. It is that a good first sharding makes every later one a mapping change.

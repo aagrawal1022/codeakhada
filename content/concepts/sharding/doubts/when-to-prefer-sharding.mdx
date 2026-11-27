@@ -1,21 +1,23 @@
 ---
 question: When should I prefer sharding, and why not replication, partitioning or a bigger machine first?
-anchors: [sharding-vs-partitioning, what-sharding-is]
+anchors: [what-to-try-before-you-shard, sharding-vs-partitioning]
 related:
-  - doubt:sharding/sharding-in-nosql
+  - concept:replication
+  - concept:partitioning
+  - doubt:sharding/sharding-and-operations
 practice: [system-design]
 sources:
   - title: Herding elephants, lessons learned from sharding Postgres at Notion
-    author: Notion Engineering
+    author: Garrett Fidalgo, Notion
     url: https://www.notion.com/blog/sharding-postgres-at-notion
 ---
 
-Shard last. Each of the alternatives solves a different bottleneck, and sharding is the one that changes how you write every query.
+Shard last. Each alternative solves a different bottleneck, and sharding is the only one that changes how you write every query.
 
-A **bigger machine** solves "we are out of CPU, memory or disk right now" with no code change. It stops working when you reach the largest instance you can buy, or when the single write path itself is the limit.
+A **bigger machine** solves "we are out of CPU, memory or disk right now" with no code change. It stops working when you reach the largest instance you can buy, or when the bottleneck is not hardware at all. Notion's was `VACUUM` falling behind a single write stream, which a larger box only postpones.
 
-**Replication** solves "reads are too slow". Read replicas multiply read capacity, but every replica still applies every write, so write throughput does not grow.
+**Replication** solves "reads are too slow". Read replicas multiply read capacity and give you failover. Every replica still applies every write, so write throughput does not move, and replication lag becomes something your application has to reason about.
 
-**Partitioning** solves "one table is too large to maintain": vacuum, index builds and deletes get faster when they touch one partition. It does not add machines.
+**Partitioning** solves "one table is too large to maintain". Vacuum, index builds, deletes and date-range queries get faster when they touch one partition. It does not add machines, so total write capacity is unchanged.
 
-**Sharding** is for when writes, or the total working set, exceed what one machine can hold. Notion sharded when their single Postgres instance could no longer vacuum fast enough to keep up with write volume, a symptom nothing above could fix. If you are not seeing that kind of symptom, you are probably not there yet.
+**Sharding** is for when writes, or the total working set, exceed what one machine can hold, and you have already done the cheaper things. The symptoms to look for are write latency that climbs with traffic rather than with query complexity, maintenance that cannot keep up, and a single instance that is already the biggest one on the menu. If none of those is true yet, you are probably not there, and the cost of a wrong shard key is a migration measured in months.

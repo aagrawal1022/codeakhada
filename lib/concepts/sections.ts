@@ -63,7 +63,7 @@ export function extractSections(body: string): Section[] {
   return splitSections(body).sections.map(({ id, title }) => ({ id, title }));
 }
 
-/** Rough reading time: article plus every doubt answer, 220 words a minute, at least one minute. */
+/** Rough reading time at 220 words a minute, at least one minute. */
 export function readingMinutes(...bodies: string[]) {
   const words = bodies.join(" ").split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.round(words / 220));

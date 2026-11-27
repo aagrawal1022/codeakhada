@@ -1,0 +1,19 @@
+---
+question: What is consistent hashing, and does Notion use it?
+anchors: [three-strategies-and-consistent-hashing, case-study-notions-480-shards]
+related:
+  - concept:consistent-hashing
+  - doubt:sharding/why-notion-chose-480
+practice: [system-design]
+sources:
+  - title: Consistent hashing and random trees (Karger et al., 1997)
+    url: https://dl.acm.org/doi/10.1145/258533.258660
+  - title: Redis cluster specification, hash slots
+    url: https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/
+---
+
+Consistent hashing solves one problem: with `hash(key) mod N`, changing `N` remaps almost every key. Instead, hash both keys and nodes onto the same circle of values. A key belongs to the first node you meet walking clockwise from it. Add a node and it takes over only the arc between itself and the previous node, about 1/N of the keys; remove one and its arc goes to its clockwise neighbour. Nothing else moves. Virtual nodes, many points on the ring per physical machine, keep the arcs similar in size. Cassandra, Riak and the original Dynamo paper are the textbook users.
+
+Notion does not use it, and did not need to. They hash the workspace UUID into one of 480 fixed buckets by splitting the UUID space into uniform ranges, then map each bucket to an instance with a table. Because the bucket count never changes, keys never move between buckets. Adding instances only changes the bucket-to-instance table, which is exactly the property consistent hashing gives you, obtained a different way.
+
+The two designs are cousins. Consistent hashing is the right tool when nodes come and go often and no one wants to maintain a mapping, which describes a cache cluster or a peer-to-peer store. A fixed bucket count with an explicit map is the right tool when you move capacity rarely and deliberately, want to see and edit the placement, and want to move a whole bucket by replication rather than let a ring decide. Redis Cluster's 16,384 hash slots are the same pattern, and so is Notion's 480.

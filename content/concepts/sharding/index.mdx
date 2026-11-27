@@ -1,6 +1,6 @@
 ---
 title: Sharding
-summary: Splitting one logical database across many machines, why you would, and what it costs you.
+summary: Splitting one logical database across many machines, why you would, when you should not yet, and what it costs you.
 topics: [system-design, databases]
 difficulty: 3
 updatedAt: 2026-11-27
@@ -8,18 +8,24 @@ sources:
   - title: Sharding
     author: Puneet Patwari
     url: https://www.puneetpatwari.in/blogs/sharding
-    note: The section order of this page follows that post. The text here is original.
+    note: The section order of this page follows that post (June 2026). The text here is original.
   - title: Herding elephants, lessons learned from sharding Postgres at Notion
-    author: Notion Engineering
+    author: Garrett Fidalgo, Notion
     url: https://www.notion.com/blog/sharding-postgres-at-notion
+    note: October 2021. Source for the 2021 numbers, the shard key, the 480 reasoning and the five-minute cutover.
   - title: The Great Re-shard, adding Postgres capacity (again) with zero downtime
     author: Notion Engineering
     url: https://www.notion.com/blog/the-great-re-shard
+    note: July 2023. Source for the 32 to 96 move, logical replication, dark reads and the PgBouncer switchover.
 ---
 
-## What sharding is
+## One database, until it is not
 
-A single Postgres instance can hold a lot of data and serve a lot of traffic, but it is still one machine with one disk, one write path and one failover story. Sharding splits the *rows* of a logical database across several independent databases, called shards. Each shard owns a slice of the data and a slice of the load, and no single machine needs to hold everything.
+Almost every product starts on one Postgres instance, and that instance carries it much further than people expect. Notion's single database took them through five years and four orders of magnitude of growth. One machine means one place to query, one set of joins, one transaction log, one backup, and no routing logic anywhere.
+
+Then it stops fitting, and not always where you expect. Notion's limit was not disk. It was that `VACUUM` could no longer keep up with the write volume, dead rows piled up, and behind that sat the risk of transaction ID wraparound, the point at which Postgres refuses further writes to protect itself. The hardware had room; the single write path did not.
+
+Sharding is the answer to that specific wall. It splits the *rows* of one logical database across several independent databases, called shards. Each shard owns a slice of the data and a slice of the writes, and a router in front decides which shard a row lives on.
 
 ```mermaid One logical database, three shards
 flowchart LR
@@ -29,38 +35,74 @@ flowchart LR
   R --> S2[(Shard 2)]
 ```
 
-The word that matters is **independent**. Shards do not share a buffer pool, a write-ahead log or a transaction manager. That independence is what buys you scale, and it is also the source of every hard problem on this page.
+The word that matters is **independent**. Shards do not share a buffer pool, a write-ahead log or a transaction manager. That independence is what buys you write capacity, and it is also the source of every hard problem on this page.
 
 ## Sharding vs partitioning
 
-Partitioning splits a table into pieces *inside one database*: a `events` table partitioned by month still lives on one server, and a query that spans months is still one query. Sharding places the pieces on *different servers*, so a query that spans shards becomes several queries plus a merge step in your application or a proxy.
+Partitioning splits a table into pieces *inside one database*. An `orders` table partitioned by month still lives on one server, a query that filters on date skips the partitions it does not need, and a query that spans months is still one query. Joins, transactions, backups and migrations work exactly as before.
+
+Sharding places the pieces on *different servers*. A query that touches rows on two shards is now two queries plus a merge step somewhere outside the database. Transactions that span shards need coordination the database no longer provides for free. Rebalancing means moving data between machines, not between files.
 
 <Callout kind="tip" title="Rule of thumb">
-Partition when a *table* is too big to maintain. Shard when a *machine* is too small to serve the writes.
+Partition when a *table* is too big to maintain. Shard when a *machine* is too small to take the writes.
 </Callout>
 
-Most teams partition long before they shard, because partitioning keeps joins, transactions and backups exactly as they were. Sharding is what you reach for when one machine's write throughput or storage is the actual wall.
+Most teams should partition long before they shard, and many never need the second step. Notion considered Postgres partitioning on the way to sharding and rejected it as the sharding mechanism, because it would have added a second routing layer under the one they were already building.
 
-## Choosing a shard key
+## Three strategies, and consistent hashing
 
-The shard key decides which shard a row lives on. A good key keeps rows that are read together on the same shard, spreads writes evenly, and almost never changes. Notion shards by workspace, because nearly every query in Notion is scoped to one workspace: a page, its blocks and its comments all live together.
+**Range sharding** assigns contiguous key ranges to shards: users A to H here, I to P there. Range queries stay cheap and the mapping is easy to reason about. The failure mode is hotspots. If keys arrive in order, such as timestamps or sequential IDs, every new write lands on the last shard.
+
+**Hash sharding** runs the key through a hash and uses the result to pick a shard, in the simplest form `hash(key) mod N`. Writes spread evenly regardless of key order. The costs are that range queries now hit every shard, and that changing `N` remaps almost every key, which makes adding a shard a full reshuffle.
+
+**Directory sharding** keeps a lookup table from key to shard. Anything can be moved anywhere by updating one row, which is the most flexible option, and the directory becomes a dependency every request needs and a bottleneck you must replicate and cache.
+
+**Consistent hashing** is the usual fix for the hash strategy's reshuffle. Keys and nodes are both hashed onto a ring; a key belongs to the first node clockwise from it. Adding a node then moves only the keys between it and its predecessor, roughly 1/N of the data instead of nearly all of it. Virtual nodes, several ring positions per machine, smooth out the distribution. Cassandra and Dynamo-style stores are built on it.
+
+There is a fourth shape that large systems often land on, and Notion is an example: hash into a **fixed, large number of logical buckets**, then map buckets to machines with a small table. The bucket count never changes, so keys never move between buckets; only the bucket-to-machine mapping changes when you add capacity. Redis Cluster does the same with 16,384 hash slots.
+
+## Choosing the shard key
+
+The shard key decides which shard a row lives on, and it is the one decision that is hard to reverse. Four tests, in order of how often they bite:
+
+1. **It is in most queries.** If the key is not in the `WHERE` clause, the router cannot pick a shard and the query goes to all of them.
+2. **High cardinality.** A key with a handful of values, such as country or plan tier, cannot spread across many shards.
+3. **Even distribution.** Cardinality is not enough if one value dominates. Sharding by country when 60% of users are in one country puts 60% of the load on one shard.
+4. **Co-location.** Rows that are read or written together should share a key, so a page and its comments live on the same shard and never need a cross-shard join.
+
+Notion shards by workspace ID. Every block belongs to exactly one workspace, nearly every request is scoped to one workspace, and the workspace UUID space is uniform, so slicing it into equal ranges spreads load. Each sharded table carries the workspace ID even when it is redundant, so routing never needs a lookup.
 
 ```sql
--- Every table carries the shard key, even where it is redundant,
+-- Every sharded table carries the shard key, even where it is redundant,
 -- so the router never has to look anything up.
-create table blocks (
-  workspace_id uuid not null,   -- shard key
-  id           uuid not null,
-  parent_id    uuid,
-  content      jsonb,
-  primary key (workspace_id, id)
+create table block (
+  space_id   uuid not null,   -- shard key: the workspace
+  id         uuid not null,
+  parent_id  uuid,
+  content    jsonb,
+  primary key (space_id, id)
 );
 ```
 
-A bad key gives you hotspots, where one shard takes most of the traffic, and scatter-gather queries, where a routine lookup has to ask every shard and wait for the slowest one.
+A bad key costs you twice. Hotspots, where one shard takes most of the traffic while the rest idle, and scatter-gather, where a routine lookup fans out to every shard and waits for the slowest one.
 
 ## Case study: Notion's 480 shards
 
-In 2021 Notion moved from one Postgres instance to 480 logical shards spread over 32 physical machines, 15 logical shards per machine. In 2023 they re-sharded onto 96 machines, 5 logical shards each, without downtime. The logical count never changed. Only the mapping from logical shard to physical host did.
+In 2021 Notion moved every table reachable from `block` by foreign key (`block`, `space`, `discussion`, `comment`, `collection` and the rest) onto **480 logical shards across 32 Postgres instances**, 15 per instance. A logical shard is a Postgres *schema* (`schema001.block`, `schema002.block`, …) with its own copy of every table, which keeps each table well under their 500 GB per table and 10 TB per instance limits.
 
-The number 480 is the point of the story. It equals 2⁵ × 3 × 5, so it divides evenly by 2, 3, 4, 5, 6, 8, 10, 12, 15, 16, 20, 24, 30, 32, 40, 48, 60, 80, 96, 120, 160 and 240. Notion could grow from 32 hosts to 96 hosts and keep every host carrying the same whole number of shards. A power of two such as 512 would only have allowed doublings, and 500 does not divide by 3, 32 or 96 at all.
+Why 480. The team wanted to grow by adding instances and keep every instance carrying the same whole number of shards. 480 = 2⁵ × 3 × 5 has 24 divisors, so it goes evenly onto 32 instances, then 40, then 48, then 60, 80, 96, 120, 160, 240. A power of two such as 512 would only have allowed doubling, 32 to 64 to 128. Routing lived in application code: a function from workspace ID to shard was the single source of truth.
+
+The migration was double-write, backfill, verify, switch. New writes went to both stores through an audit log and a catch-up script. A 96-core machine backfilled history in about three days. Verification sampled UUID ranges and compared both stores, and "dark reads" fetched from both and logged any difference. The switch itself needed the application down while the catch-up script drained, so Notion took **five minutes of scheduled maintenance**.
+
+In 2023 the shards were hot again: some instances above 90% CPU at peak, disk bandwidth near its ceiling, and PgBouncer at its connection limits. Instead of bigger machines they went to **96 instances, 5 logical shards each**. The 480 never changed; only the mapping from schema to instance did. Each old instance published three groups of five schemas over Postgres logical replication, each new instance subscribed to one, indexes were built after the copy (sync time fell from three days to twelve hours), and dark reads with a one-second delay confirmed near-total agreement. The cutover was a per-database script against PgBouncer: pause, confirm replication caught up, point the shard map at the new instance, reverse the replication stream for rollback, resume. Worst case a user saw a one-second "saving" spinner. **No observed downtime.**
+
+## What to try before you shard
+
+Sharding is the most expensive fix you can apply to a database, and it is hard to undo. The order that usually works, cheapest first:
+
+1. **Fix the queries.** `EXPLAIN ANALYZE`, the missing index, the N+1 in the application. This is where most "we need to shard" conversations end.
+2. **Pool connections.** Postgres does not like thousands of open connections. PgBouncer or your driver's pool lets a hundred server connections serve far more clients.
+3. **Read replicas.** If reads dominate, streaming replication multiplies read capacity with no change to the data model. It does nothing for writes, because every replica applies every write.
+4. **Partition the big tables.** Faster vacuum, cheaper index builds, pruned range queries, still one database.
+5. **Scale up.** A larger instance buys time with zero code change, until the biggest instance you can buy or the single write path is the limit.
+6. **Then shard**, when writes or the working set are what no single machine can carry, and pick the key as if you will live with it for a decade. You will.

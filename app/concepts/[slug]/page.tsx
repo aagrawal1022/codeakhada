@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Callout } from "@/components/concepts/callout";
 import { ConceptArticle } from "@/components/concepts/concept-article";
 import { DoubtRail } from "@/components/concepts/doubt-rail";
 import { DoubtTrail } from "@/components/concepts/doubt-trail";
@@ -47,16 +48,42 @@ async function ConceptBody({ params }: { params: PageProps<"/concepts/[slug]">["
           <DoubtTrail conceptSlug={concept.slug} conceptTitle={concept.title} />
           <header className="mt-4">
             <p className="font-mono text-xs text-fg-muted">
-              {concept.topics.join(" · ")} · difficulty {concept.difficulty}/5 · {concept.readingMinutes} min with doubts
+              {concept.topics.join(" · ")} · difficulty {concept.difficulty}/5 · {concept.readingMinutes} min read
             </p>
             <h1 className="mt-2 text-4xl font-extrabold leading-tight">{concept.title}</h1>
             <p className="mt-3 text-lg text-fg-muted">{concept.summary}</p>
-            <p className="mt-3 text-sm text-fg-muted">
-              {concept.doubts.length} doubt{concept.doubts.length === 1 ? "" : "s"} answered along the way. Open one when it
-              is yours; follow its links when it is not the last.
-            </p>
+            {concept.status === "published" && (
+              <p className="mt-3 text-sm text-fg-muted">
+                {concept.doubts.length} doubt{concept.doubts.length === 1 ? "" : "s"} answered along the way. Open one when
+                it is yours; follow its links when it is not the last.
+              </p>
+            )}
           </header>
+          {concept.status === "stub" && (
+            <Callout kind="note" title="Coming soon">
+              <p>
+                This page exists because doubts elsewhere lead here. The article and its doubt set are being written; the
+                links below take you back to where you came from.
+              </p>
+            </Callout>
+          )}
           <ConceptArticle concept={concept} />
+          {concept.inbound.length > 0 && (
+            <section className="mt-12 rounded-card border border-border bg-bg-elevated p-5 text-sm" aria-labelledby="inbound-heading">
+              <h2 id="inbound-heading" className="font-semibold">
+                Doubts that lead here
+              </h2>
+              <ul className="mt-2 space-y-1.5">
+                {concept.inbound.map((l) => (
+                  <li key={l.href}>
+                    <PendingLink href={l.href} className="text-fg-muted hover:text-fg">
+                      {l.label}
+                    </PendingLink>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <Sources sources={concept.sources} className="mt-14 border-t border-border pt-6" />
           <p className="mt-6 text-xs text-fg-faint">Updated {concept.updatedAt}</p>
         </div>

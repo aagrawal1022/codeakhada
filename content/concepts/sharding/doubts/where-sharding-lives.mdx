@@ -1,0 +1,26 @@
+---
+question: Should sharding live in the database, a proxy, or the application?
+anchors: [case-study-notions-480-shards, one-database-until-it-is-not]
+related:
+  - doubt:sharding/resharding-without-downtime
+  - doubt:sharding/cross-shard-joins-and-transactions
+practice: [system-design]
+sources:
+  - title: Vitess documentation, sharding
+    url: https://vitess.io/docs/concepts/shard/
+  - title: Citus documentation
+    url: https://docs.citusdata.com/
+  - title: Herding elephants, lessons learned from sharding Postgres at Notion
+    author: Garrett Fidalgo, Notion
+    url: https://www.notion.com/blog/sharding-postgres-at-notion
+---
+
+There are three places to put the routing decision, and each trades control for convenience.
+
+**In the database.** Citus is a Postgres extension that makes a cluster look like one database: you declare a distributed table and its distribution column, and the coordinator plans queries, pushes down what it can and runs two-phase commit for the rest. Vitess does the same for MySQL and grew up running YouTube. You keep SQL, joins on the distribution key and transactions within a shard, and the system handles rebalancing. The cost is that the clustering logic is opaque when it misbehaves, and a feature you need may not be supported across shards.
+
+**In a proxy.** A layer such as PgBouncer or a purpose-built router sits between the application and the shards and maps a shard identifier to a connection. The application still has to say which shard it wants, but the mapping lives in one place and can be changed without a deploy. This is how Notion switched instances in 2023: the shard map was a PgBouncer configuration, and the cutover was a reload.
+
+**In the application.** The code computes the shard from the key and opens the right connection. This is what Notion built in 2021, after looking at Citus and Vitess and deciding they wanted to understand and control every step. It is the most work and the most transparent, and it means every service that touches the database must share the same routing function.
+
+In practice the mature answer is a mix: the application knows the key and the logical shard, a proxy owns the logical-to-physical map, and the database stays a plain database you already know how to operate. Start in the application only if you are prepared to maintain that routing function as the single source of truth for years.

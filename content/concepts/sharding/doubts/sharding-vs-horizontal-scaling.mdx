@@ -1,0 +1,16 @@
+---
+question: Is sharding the same as horizontal scaling?
+anchors: [one-database-until-it-is-not]
+related:
+  - concept:replication
+  - doubt:sharding/when-to-prefer-sharding
+practice: [system-design]
+---
+
+No. Horizontal scaling is the general idea of adding machines instead of a bigger machine. Sharding is one way to scale a *stateful* system horizontally, and the hard one.
+
+Stateless services scale horizontally for free: put ten web servers behind a load balancer and any of them can take any request, because none of them holds data the others lack. A database cannot do that. Its whole job is to hold state, so adding a second machine forces a decision about which data lives where.
+
+There are two answers. **Replication** copies the same data onto every machine, which scales reads and survives failures but leaves every machine applying every write. **Sharding** gives each machine a different slice of the data, which scales writes and storage but means a given row lives in exactly one place and the application must know which.
+
+So: sharding is horizontal scaling, but horizontal scaling is usually not sharding. Most systems get a long way with stateless tiers scaled out and one database scaled up, and only shard the database when the write path itself is the limit.

@@ -1,0 +1,22 @@
+---
+question: How does sharding affect backups, migrations and analytics queries?
+anchors: [what-to-try-before-you-shard, case-study-notions-480-shards]
+related:
+  - doubt:sharding/when-to-prefer-sharding
+  - concept:partitioning
+practice: [system-design, databases]
+sources:
+  - title: The Great Re-shard, adding Postgres capacity (again) with zero downtime
+    author: Notion Engineering
+    url: https://www.notion.com/blog/the-great-re-shard
+---
+
+Everything you used to do once, you now do N times, and some of it stops being consistent.
+
+**Backups.** Each shard backs up on its own schedule, so there is no single moment the whole dataset was captured. Point-in-time recovery of one shard restores one slice of the data to a time the other shards are not at. For most products that is acceptable, because the shard key already means a workspace's data lives in one place; a restore is a per-tenant event. It becomes a problem the moment data crosses shards, which is another argument for a key that keeps related rows together.
+
+**Migrations.** A schema change runs on every shard, and on Notion's layout that is 480 schemas each with its own tables. Tooling has to apply the change everywhere, tolerate a shard being mid-migration while others are done, and the application has to be compatible with both the old and the new shape during the rollout. Expand-and-contract migrations, where you add the new column, dual-write, backfill and only then drop the old one, stop being a best practice and become the only practice.
+
+**Analytics.** A `GROUP BY` over all customers is now a scatter-gather over every shard, and the production shards are the wrong place to run it. The usual answer is to stream changes out of every shard into a warehouse or a lake and run analytics there, where one query can see everything and a slow query hurts no one. The sharded database serves the product; the warehouse answers the questions about it.
+
+**Operations in general.** Capacity is no longer one number. Notion's re-shard surfaced hot spots that one large instance had hidden: once load was spread across 96 instances, a few workspaces stood out as using an outsized share of a shard's CPU. You gain the ability to size each instance for its traffic and lose the comfort of never having to look.

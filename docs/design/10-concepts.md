@@ -15,7 +15,7 @@ flowchart LR
 
 | Node | Where | Identity | Required frontmatter |
 |---|---|---|---|
-| Concept | `content/concepts/<slug>/index.mdx` | folder name, kebab-case | `title`, `summary`, `topics[]`, `difficulty` 1-5, `updatedAt` YYYY-MM-DD, `sources[]` (title, url, optional author and note) |
+| Concept | `content/concepts/<slug>/index.mdx` | folder name, kebab-case | `title`, `summary`, `topics[]`, `difficulty` 1-5, `updatedAt` YYYY-MM-DD, `sources[]` (title, url, optional author and note; at least one unless `status: stub`), optional `status` `published` (default) or `stub` |
 | Section | each `##` heading in the concept body | the id rehype-slug gives the heading (`## Choosing a shard key` → `choosing-a-shard-key`) | none, derived |
 | Doubt | `content/concepts/<slug>/doubts/<doubt-slug>.mdx` | file name, kebab-case | `question`, `anchors[]` (section ids, at least one), `related[]` (at least one), optional `practice[]` (topic slugs) and `sources[]` |
 
@@ -82,11 +82,15 @@ Components available in any body without an import: `Callout` (`kind="note|tip|w
 - `ConceptReader` holds two sets: `open` (expanded now) and `explored` (opened at least once on this page). On mount and on `hashchange` it opens the doubt named by `#doubt-<slug>`, which is how deep links and rail links open answers. `explored` is in-memory only until #36 persists it per learner.
 - `DoubtRail`: on `lg` and up a sticky aside with "On this page" (sections) and "Doubts" (every doubt, a filled dot when explored, "n of m explored"). Below `lg` a fixed bottom bar with the same count that opens the list as a bottom sheet (`role="dialog"`); picking an item closes it. The article column reserves bottom padding so the bar covers nothing.
 - `TrailLink` and `DoubtTrail`: a "Keep going" link inside the same concept only calls `show(slug)` and lets the browser scroll to the anchor. A link to another concept first writes `{ steps: [...previous, {Concept, /concepts/a}, {Question, /concepts/a#doubt-d}], to: "/concepts/b" }` to `sessionStorage` (`trail-store.ts`), then navigates. On the destination, `DoubtTrail` reads the store through `useSyncExternalStore` and shows "Sharding → Does sharding happen in NoSQL? → NoSQL data models" when `to` is the current page; otherwise it clears the stale trail. Following a crumb truncates the trail to the pairs before it; "Clear" empties it. Nothing is in the URL, so the pages stay static and shareable links stay clean.
-- Reading time (`readingMinutes`, article plus answers at 220 words a minute) is in the header. Sources are rendered by `Sources` for the concept and for each doubt.
+- Reading time (`readingMinutes`, the article alone at 220 words a minute) is in the header. Sources are rendered by `Sources` for the concept and for each doubt.
 
 Accessibility: chips are real buttons with `aria-expanded`/`aria-controls`; answer panels are `role="region"` labelled by the question; rail dots have `sr-only` text; the sheet is `aria-modal` with a full-screen close button behind it. The 375px viewport holds: chips wrap, tables scroll inside `.prose-akhada`, the bottom bar replaces the rail.
 
-## 6. Adding content
+## 6. Stubs and backlinks
+
+A doubt may link to a concept that is not written yet. Rather than leave the link dead or forbid it, the target exists as a **stub**: `status: stub` in frontmatter, one short `##` section, no doubts, sources optional. The index lists stubs under "Coming soon" and the page shows a note. Every concept also carries `inbound`, the doubts elsewhere that link to it or to one of its doubts, computed while links are resolved; the page renders them as "Doubts that lead here", which on a stub is the way back. Promoting a stub means writing the article and doubts and dropping the `status` line; nothing else changes.
+
+## 7. Adding content
 
 1. New concept: create `content/concepts/<slug>/index.mdx` with the frontmatter above and at least one `##` section. Keep heading text plain (no inline code or links) so the derived id is predictable.
 2. New doubt: create `content/concepts/<slug>/doubts/<doubt-slug>.mdx`. Anchor it to the section ids where the doubt arises (the first anchor is where its deep link lands) and link it onward to at least one concept or doubt. Two to six paragraphs that resolve that one doubt.
@@ -94,9 +98,8 @@ Accessibility: chips are real buttons with `aria-expanded`/`aria-controls`; answ
 3. Run `npm run concepts:check`. Fix every line it prints.
 4. Credit sources in frontmatter. Link, never copy.
 
-## 7. Not yet built (tracked)
+## 8. Not yet built (tracked)
 
-- #30 the full sharding article and its eleven doubts.
 - #31 practice links to daily-challenge questions (`questions.concept_slug`).
 - #32 Learn in the header, related-concept navigation; #33 SEO and Open Graph.
 - #35 ask a doubt (`doubt_submissions`, admin queue, AI-drafted answers); #36 persisted explored marks (`doubt_progress`) replacing the in-memory set, and profile coverage.

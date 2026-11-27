@@ -1,0 +1,23 @@
+---
+question: How do I choose a shard key, and what goes wrong with a bad one?
+anchors: [choosing-the-shard-key]
+related:
+  - doubt:sharding/cross-shard-joins-and-transactions
+  - doubt:sharding/resharding-without-downtime
+practice: [system-design, databases]
+sources:
+  - title: Choose a shard key, MongoDB Manual
+    url: https://www.mongodb.com/docs/manual/core/sharding-choose-a-shard-key/
+---
+
+Start from the queries, not the schema. List the ten most frequent queries and the ten most expensive, and look for the column that appears in nearly all of them. For a multi-tenant product it is almost always the tenant: `workspace_id`, `org_id`, `account_id`. For a consumer app it is usually `user_id`. For chat it is the conversation. For time-series it is a time bucket combined with a hash so one hour does not land on one shard.
+
+Then test the candidate against three failure modes.
+
+**Hotspots.** One value takes a disproportionate share of writes or reads. Monotonic keys such as timestamps and sequential IDs are the classic case under range sharding, where every new row goes to the last shard. Low-cardinality keys such as country have the same effect under any strategy: one value, one shard, most of the traffic.
+
+**Scatter-gather.** A common query does not include the key, so it must be sent to every shard and merged. One such query is fine. One such query on every page load means your "sharded" database is bounded by the slowest shard on every request.
+
+**Rebalancing pain.** A key whose value changes, such as a user's current team, means rows must move between shards when it does. A key that cannot be split finely, such as a handful of large tenants, leaves you unable to spread one tenant across shards when they outgrow a machine.
+
+What goes wrong with a bad key is that you find out late. The product works on day one; eighteen months later one shard is on fire and the fix is re-sharding under load. Spend the time up front, write the key into every sharded table even where it is redundant, and make it immutable.
