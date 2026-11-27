@@ -11,6 +11,8 @@ import {
   parseRelated,
   type Concept,
   type Doubt,
+  type RelatedConcept,
+  type RelatedVia,
   type ResolvedLink,
 } from "./schema";
 import { extractSections, readingMinutes } from "./sections";
@@ -34,8 +36,19 @@ export const loadGraph = cache((): Concept[] => {
   const concepts = readConcepts(problems);
   resolveLinks(concepts, problems);
   if (problems.length) throw new ConceptGraphError(problems);
+  buildRelated(concepts);
   return concepts.sort((a, b) => a.title.localeCompare(b.title));
 });
+
+/** Doubts marked `featured`, most recently updated concept first; falls back to the first doubts of published concepts. */
+export function featuredDoubts(limit: number): { concept: Concept; doubt: Doubt }[] {
+  const published = loadGraph()
+    .filter((c) => c.status === "published")
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const all = published.flatMap((concept) => concept.doubts.map((doubt) => ({ concept, doubt })));
+  const featured = all.filter((x) => x.doubt.featured);
+  return (featured.length >= limit ? featured : [...featured, ...all.filter((x) => !x.doubt.featured)]).slice(0, limit);
+}
 
 export function listConcepts(): Concept[] {
   return loadGraph();
@@ -88,6 +101,7 @@ function readConcepts(problems: string[]): Concept[] {
       doubts: [],
       readingMinutes: readingMinutes(parsed.content),
       inbound: [],
+      related: [],
     };
     concept.doubts = readDoubts(concept, problems);
     concepts.push(concept);
@@ -162,5 +176,34 @@ function resolveLinks(concepts: Concept[], problems: string[]) {
         return [{ kind: "doubt", href: doubtHref(target.slug, targetDoubt.slug), label: targetDoubt.question, concept: target.slug }];
       });
     }
+  }
+}
+
+/**
+ * For every concept, the other concepts it shares a doubt with. Outbound: a doubt here links to
+ * the other concept or one of its doubts. Inbound: a doubt there links here. Each connection
+ * names the doubt so the reader can open it. Order: most connections first, then by title.
+ */
+function buildRelated(concepts: Concept[]) {
+  const bySlug = new Map(concepts.map((c) => [c.slug, c]));
+  for (const concept of concepts) {
+    const acc = new Map<string, RelatedConcept>();
+    const add = (slug: string, via: RelatedVia) => {
+      const target = bySlug.get(slug);
+      if (!target || slug === concept.slug) return;
+      const entry =
+        acc.get(slug) ??
+        (acc.set(slug, { slug, title: target.title, summary: target.summary, status: target.status, via: [] }).get(slug) as RelatedConcept);
+      if (!entry.via.some((v) => v.href === via.href)) entry.via.push(via);
+    };
+    for (const doubt of concept.doubts) {
+      for (const link of doubt.links) {
+        add(link.concept, { question: doubt.question, href: doubtHref(concept.slug, doubt.slug), where: "here" });
+      }
+    }
+    for (const link of concept.inbound) {
+      add(link.concept, { question: link.label, href: link.href, where: "there" });
+    }
+    concept.related = [...acc.values()].sort((a, b) => b.via.length - a.via.length || a.title.localeCompare(b.title));
   }
 }

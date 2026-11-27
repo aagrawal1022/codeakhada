@@ -18,7 +18,11 @@ export function SiteHeader() {
           <PendingLink href="/play" className={buttonClasses("ghost", "sm", "hidden sm:inline-flex")}>
             Play
           </PendingLink>
-          <PendingLink href="/leaderboard" className={buttonClasses("ghost", "sm")}>
+          <PendingLink href="/concepts" className={buttonClasses("ghost", "sm")}>
+            Learn
+          </PendingLink>
+          {/* Learn stays at every width; Play and Leaderboard are one tap away on the home page, so they yield on phones. */}
+          <PendingLink href="/leaderboard" className={buttonClasses("ghost", "sm", "hidden sm:inline-flex")}>
             Leaderboard
           </PendingLink>
           <Suspense fallback={<span className="w-20 h-9" aria-hidden />}>

@@ -42,6 +42,8 @@ export const DoubtFrontmatterSchema = z.object({
   related: z.array(z.string().regex(RELATED_RE, "must be concept:<slug> or doubt:<concept>/<slug>")).min(1),
   practice: z.array(slug).default([]),
   sources: z.array(SourceSchema).default([]),
+  /** Shown on the home page until explored counts (#36) can rank doubts by use. */
+  featured: z.boolean().default(false),
 });
 
 export type Source = z.infer<typeof SourceSchema>;
@@ -93,6 +95,23 @@ export interface Concept extends ConceptFrontmatter {
   readingMinutes: number;
   /** Doubts elsewhere that link to this concept or to one of its doubts. */
   inbound: ResolvedLink[];
+  /** Other concepts this one is connected to through doubts, both directions, built from the graph. */
+  related: RelatedConcept[];
+}
+
+/** A doubt that connects two concepts: either on this page ("here") or on the other one ("there"). */
+export interface RelatedVia {
+  question: string;
+  href: string;
+  where: "here" | "there";
+}
+
+export interface RelatedConcept {
+  slug: string;
+  title: string;
+  summary: string;
+  status: "published" | "stub";
+  via: RelatedVia[];
 }
 
 export function conceptHref(slug: string) {

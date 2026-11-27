@@ -8,6 +8,8 @@ import { getSession } from "@/lib/auth/session";
 import { dayNumber, formatDateLong, nextRolloverUtc, todayUtc } from "@/lib/challenge/date";
 import { QUESTION_TYPE_LABEL } from "@/lib/challenge/types";
 import { getParticipation, getPublishedChallenge } from "@/lib/server/challenge";
+import { featuredDoubts } from "@/lib/concepts/content";
+import { doubtHref } from "@/lib/concepts/schema";
 
 export default function HomePage() {
   return (
@@ -54,6 +56,8 @@ export default function HomePage() {
           </div>
         ))}
       </section>
+
+      <LearnByDoubts />
 
       <section className="rounded-card border border-border bg-bg-elevated p-6 sm:p-8">
         <h2 className="text-2xl font-bold">How a day works</h2>
@@ -129,3 +133,43 @@ async function TodayCard() {
   );
 }
 
+
+/** Three doubts from the concept pages. Static: the graph is read from the repo at build time. */
+function LearnByDoubts() {
+  const picks = featuredDoubts(3);
+  if (picks.length === 0) return null;
+  return (
+    <section aria-labelledby="learn-heading">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-accent">Learn by your doubts</p>
+          <h2 id="learn-heading" className="mt-2 text-2xl font-bold">
+            Concepts answered the way questions actually come
+          </h2>
+          <p className="mt-2 max-w-xl text-sm text-fg-muted">
+            Each concept page carries the doubts people have at every section, answered in place and linked onward.
+            Start from one of these.
+          </p>
+        </div>
+        <PendingLink href="/concepts" className={buttonClasses("secondary", "sm")}>
+          All concepts
+        </PendingLink>
+      </div>
+      <ul className="mt-6 grid gap-4 sm:grid-cols-3">
+        {picks.map(({ concept, doubt }) => (
+          <li key={doubt.slug}>
+            <PendingLink
+              href={doubtHref(concept.slug, doubt.slug)}
+              className="block h-full rounded-card border border-border bg-surface p-5 transition-colors hover:border-accent"
+            >
+              <p className="font-mono text-xs text-fg-muted">
+                <span className="text-accent">?</span> {concept.title}
+              </p>
+              <p className="mt-2 font-semibold leading-snug">{doubt.question}</p>
+            </PendingLink>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

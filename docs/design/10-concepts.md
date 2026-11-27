@@ -49,8 +49,9 @@ Three things run it:
 
 | Route | Render | Data |
 |---|---|---|
-| `/concepts` | fully static | `listConcepts()`: title, summary, topics, difficulty, doubt count per concept |
-| `/concepts/[slug]` | fully static, `generateStaticParams` lists every concept; unknown slug → `notFound()` | `getConcept(slug)`: trail, header with reading time, the article split at its `##` sections with doubt chips after each, the side rail, sources |
+| `/concepts` | fully static; filtering is client-side | `listConcepts()` mapped to a serialisable list (title, summary, topics, difficulty, reading time, doubt questions) for `ConceptIndex`, which filters by topic and searches titles, summaries and doubt questions without a round trip; a matching doubt is listed under its card with a deep link. Stubs appear under "Coming soon". |
+| `/concepts/[slug]` | fully static, `generateStaticParams` lists every concept; unknown slug → `notFound()` | `getConcept(slug)`: trail, header with reading time, the article split at its `##` sections with doubt chips after each, the side rail, related concepts, sources |
+| `/` | the "Learn by your doubts" section is part of the static shell | `featuredDoubts(3)`: doubts with `featured: true`, newest concept first, falling back to the first doubts of published concepts. Popularity from explored counts replaces this once #36 has data. |
 
 Deep links: `/concepts/sharding#doubt-sharding-in-nosql` lands on that doubt's chip in its first anchor section and opens the answer; `#choosing-a-shard-key` lands on that section. Both ids are the ones validation checked, so a link produced from frontmatter cannot 404 or scroll nowhere.
 
@@ -86,9 +87,13 @@ Components available in any body without an import: `Callout` (`kind="note|tip|w
 
 Accessibility: chips are real buttons with `aria-expanded`/`aria-controls`; answer panels are `role="region"` labelled by the question; rail dots have `sr-only` text; the sheet is `aria-modal` with a full-screen close button behind it. The 375px viewport holds: chips wrap, tables scroll inside `.prose-akhada`, the bottom bar replaces the rail.
 
-## 6. Stubs and backlinks
+## 6. Related concepts, stubs and backlinks
 
 A doubt may link to a concept that is not written yet. Rather than leave the link dead or forbid it, the target exists as a **stub**: `status: stub` in frontmatter, one short `##` section, no doubts, sources optional. The index lists stubs under "Coming soon" and the page shows a note. Every concept also carries `inbound`, the doubts elsewhere that link to it or to one of its doubts, computed while links are resolved; the page renders them as "Doubts that lead here", which on a stub is the way back. Promoting a stub means writing the article and doubts and dropping the `status` line; nothing else changes.
+
+**Related concepts** (`buildRelated` in `content.ts`, rendered by `RelatedConcepts` at the end of every concept, stubs included) are derived, never hand-written. For concept A, every other concept B that shares a doubt with it: outbound, a doubt on A links to B or to one of B's doubts (shown as the doubt "on this page"); inbound, a doubt on B links to A or to one of A's doubts (shown as the doubt "in B"). Each connection names the doubt and deep-links to it, so the reader sees *why* the two are related. Ordered by number of connections, then title. Adding a `related:` line to any doubt file changes both pages' sections at the next build.
+
+Navigation into the section: "Learn" in the site header (`PendingLink`, visible at every width) and the home page's three featured doubts. "Appeared on N days" on the index waits for `questions.concept_slug` (#31).
 
 ## 7. Adding content
 

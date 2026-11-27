@@ -6,6 +6,7 @@ import { ConceptArticle } from "@/components/concepts/concept-article";
 import { DoubtRail } from "@/components/concepts/doubt-rail";
 import { DoubtTrail } from "@/components/concepts/doubt-trail";
 import { ConceptReader } from "@/components/concepts/reader-context";
+import { RelatedConcepts } from "@/components/concepts/related-concepts";
 import { Sources } from "@/components/concepts/sources";
 import { PendingLink } from "@/components/ui/pending-link";
 import { PageSkeleton } from "@/components/ui/skeleton";
@@ -63,27 +64,12 @@ async function ConceptBody({ params }: { params: PageProps<"/concepts/[slug]">["
             <Callout kind="note" title="Coming soon">
               <p>
                 This page exists because doubts elsewhere lead here. The article and its doubt set are being written; the
-                links below take you back to where you came from.
+                related concepts below take you back to where you came from.
               </p>
             </Callout>
           )}
           <ConceptArticle concept={concept} />
-          {concept.inbound.length > 0 && (
-            <section className="mt-12 rounded-card border border-border bg-bg-elevated p-5 text-sm" aria-labelledby="inbound-heading">
-              <h2 id="inbound-heading" className="font-semibold">
-                Doubts that lead here
-              </h2>
-              <ul className="mt-2 space-y-1.5">
-                {concept.inbound.map((l) => (
-                  <li key={l.href}>
-                    <PendingLink href={l.href} className="text-fg-muted hover:text-fg">
-                      {l.label}
-                    </PendingLink>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <RelatedConcepts related={concept.related} />
           <Sources sources={concept.sources} className="mt-14 border-t border-border pt-6" />
           <p className="mt-6 text-xs text-fg-faint">Updated {concept.updatedAt}</p>
         </div>
