@@ -15,6 +15,7 @@ npm run dev          # local dev server on http://localhost:3000
 npm run build        # production build, must pass before every push
 npm run lint         # eslint
 npm run typecheck    # tsc --noEmit
+npm run concepts:check # validate content/concepts (also runs as prebuild)
 npm run db:types     # regenerate lib/supabase/database.types.ts from the linked Supabase project
 supabase db push     # apply supabase/migrations to the linked project
 ```
@@ -23,7 +24,7 @@ supabase db push     # apply supabase/migrations to the linked project
 
 Nothing is built, fixed or refactored without a GitHub issue that exists before the first line of code.
 
-1. **Plan.** Write the issue on `aagrawal1022/codeakhada`: goal, approach, files likely touched, "done when". Use the labels (`design`, `feature`, `bug`, `infra`, `admin`, `content`, `setup`, `tech-debt`, `grading`) and put it in a milestone (`M2 Results and competition`, `M3 Admin quality of life`, `M4 Polish and growth`, `Setup and ops`). A big piece of work gets one issue per independently shippable part.
+1. **Plan.** Write the issue on `aagrawal1022/codeakhada`: goal, approach, files likely touched, "done when". Use the labels (`design`, `feature`, `bug`, `infra`, `admin`, `content`, `setup`, `tech-debt`, `grading`, `concepts`, `epic`) and put it in a milestone (`M2 Results and competition`, `M3 Admin quality of life`, `M4 Polish and growth`, `M5 Concepts`, `Setup and ops`). A big piece of work gets one issue per independently shippable part.
 2. **Build** against that issue only. Scope creep gets its own issue.
 3. **Reference it.** Every commit message ends its body with `Fixes #N` (closes it) or `Refs #N` (partial). Pull requests do the same.
 4. **Keep the docs true.** If a flow changed, update the matching file in `docs/design/` and, if the decision changed, `docs/PLAN.md`, in the same commit.
@@ -31,7 +32,7 @@ Nothing is built, fixed or refactored without a GitHub issue that exists before 
 
 ## Hard rules
 
-1. **No question content in the repo.** Questions, answers, rubrics, explanations and seed data live only in the database. The only seed file allowed is `supabase/seed/*.local.json`, which is gitignored. The repo is public.
+1. **No question content in the repo.** Questions, answers, rubrics, explanations and seed data live only in the database. The only seed file allowed is `supabase/seed/*.local.json`, which is gitignored. The repo is public. Concept and doubt MDX under `content/concepts/` is the deliberate exception: it is public learning material, reviewed in pull requests, and must never contain a daily-challenge question or its answer.
 2. **No secrets in the repo.** Only `NEXT_PUBLIC_*` values may appear in client code. `SUPABASE_SERVICE_ROLE_KEY` and `ANTHROPIC_API_KEY` are read only inside files under `lib/server/` or `actions/`, which import `server-only`.
 3. **The browser never talks to Postgres.** All reads go through Server Components, all writes through Server Actions in `actions/`. The browser Supabase client is used only for auth (sign in, sign out, session refresh).
 4. **RLS is defence in depth, not the security boundary.** Every Server Action re-checks the session and, for admin actions, `profiles.is_admin`, before using the service-role client.

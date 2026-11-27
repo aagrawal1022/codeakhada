@@ -13,6 +13,7 @@ These documents explain what actually happens when each route or Server Action i
 | [07 Data model and security](07-data-model-and-security.md) | Tables, views, the RLS matrix, key handling, what the browser can ever read. |
 | [08 Deployment and operations](08-deployment-and-ops.md) | Vercel, Supabase, env vars, migrations, config push, seeding, CLI gotchas, free-tier caveats. |
 | [09 API reference](09-api-reference.md) | Every Server Action and route handler: auth required, inputs, side effects, returns, error cases. |
+| [10 Concepts](10-concepts.md) | The Learn section as a doubt graph: concept and doubt files under `content/concepts`, build-time link validation, the static `/concepts` routes, how content is added. |
 
 ## System context
 

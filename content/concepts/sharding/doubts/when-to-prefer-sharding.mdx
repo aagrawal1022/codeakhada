@@ -1,0 +1,21 @@
+---
+question: When should I prefer sharding, and why not replication, partitioning or a bigger machine first?
+anchors: [sharding-vs-partitioning, what-sharding-is]
+related:
+  - doubt:sharding/sharding-in-nosql
+practice: [system-design]
+sources:
+  - title: Herding elephants, lessons learned from sharding Postgres at Notion
+    author: Notion Engineering
+    url: https://www.notion.com/blog/sharding-postgres-at-notion
+---
+
+Shard last. Each of the alternatives solves a different bottleneck, and sharding is the one that changes how you write every query.
+
+A **bigger machine** solves "we are out of CPU, memory or disk right now" with no code change. It stops working when you reach the largest instance you can buy, or when the single write path itself is the limit.
+
+**Replication** solves "reads are too slow". Read replicas multiply read capacity, but every replica still applies every write, so write throughput does not grow.
+
+**Partitioning** solves "one table is too large to maintain": vacuum, index builds and deletes get faster when they touch one partition. It does not add machines.
+
+**Sharding** is for when writes, or the total working set, exceed what one machine can hold. Notion sharded when their single Postgres instance could no longer vacuum fast enough to keep up with write volume, a symptom nothing above could fix. If you are not seeing that kind of symptom, you are probably not there yet.

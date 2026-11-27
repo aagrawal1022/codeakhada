@@ -169,6 +169,7 @@ The model id is an env var (`GRADER_MODEL`) so switching needs no code change.
 | `/admin/questions` | Question bank CRUD with preview and status. |
 | `/admin/challenges/[date]` | Compose the day: pick 5 questions, order, points, publish. |
 | `/auth/callback` | Supabase OAuth code exchange. |
+| `/concepts` and `/concepts/[slug]` | Learn section. Static pages built from `content/concepts`; doubts deep-link as `#doubt-<slug>`. See [design/10-concepts.md](design/10-concepts.md). |
 
 ## 9. Environment variables
 

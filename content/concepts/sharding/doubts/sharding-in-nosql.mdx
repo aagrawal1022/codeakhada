@@ -1,0 +1,18 @@
+---
+question: Does sharding also happen in NoSQL databases?
+anchors: [what-sharding-is]
+related:
+  - doubt:sharding/when-to-prefer-sharding
+practice: [databases, system-design]
+sources:
+  - title: Sharding, MongoDB Manual
+    url: https://www.mongodb.com/docs/manual/sharding/
+  - title: Partitions and data distribution, Amazon DynamoDB Developer Guide
+    url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.Partitions.html
+---
+
+Yes, and in most NoSQL stores it is not optional. MongoDB calls it sharding and splits a collection into chunks by a shard key you choose. Cassandra and DynamoDB call it partitioning and hash a partition key to place each item on a node. The mechanism is the same idea as sharding Postgres: rows are spread across machines by a key, and a query that names the key goes to one place.
+
+The difference is who does the work. In Postgres, sharding is something you build or bolt on, so you own the routing, the re-sharding and the cross-shard queries. A NoSQL store ships with the router, the rebalancer and the metadata service, which is why people say these databases "shard by default".
+
+What you still choose is the key, and that choice carries exactly the same risks: a hot partition key in DynamoDB or a low-cardinality shard key in MongoDB produces the same hotspots as a bad shard key in Postgres. The data model moves the problem; it does not remove it.

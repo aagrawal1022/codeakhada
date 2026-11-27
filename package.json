@@ -4,21 +4,28 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "tsx scripts/validate-concepts.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
+    "concepts:check": "tsx scripts/validate-concepts.ts",
     "db:types": "supabase gen types typescript --linked > lib/supabase/database.types.ts && npx oxfmt lib/supabase/database.types.ts",
     "db:push": "supabase db push",
     "seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
+    "@mdx-js/mdx": "^3.1.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
+    "github-slugger": "^2.0.0",
+    "gray-matter": "^4.0.3",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "rehype-slug": "^6.0.0",
+    "remark-gfm": "^4.0.1",
     "shiki": "^4.6.0",
     "zod": "^4.6.7"
   },

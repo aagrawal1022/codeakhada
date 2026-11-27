@@ -1,0 +1,42 @@
+---
+title: Sharding
+summary: Splitting one logical database across many machines, why you would, and what it costs you.
+topics: [system-design, databases]
+difficulty: 3
+updatedAt: 2026-11-27
+sources:
+  - title: Sharding
+    author: Puneet Patwari
+    url: https://www.puneetpatwari.in/blogs/sharding
+    note: The section order of this page follows that post. The text here is original.
+  - title: Herding elephants, lessons learned from sharding Postgres at Notion
+    author: Notion Engineering
+    url: https://www.notion.com/blog/sharding-postgres-at-notion
+  - title: The Great Re-shard, adding Postgres capacity (again) with zero downtime
+    author: Notion Engineering
+    url: https://www.notion.com/blog/the-great-re-shard
+---
+
+## What sharding is
+
+A single Postgres instance can hold a lot of data and serve a lot of traffic, but it is still one machine with one disk, one write path and one failover story. Sharding splits the *rows* of a logical database across several independent databases, called shards. Each shard owns a slice of the data and a slice of the load, and no single machine needs to hold everything.
+
+The word that matters is **independent**. Shards do not share a buffer pool, a write-ahead log or a transaction manager. That independence is what buys you scale, and it is also the source of every hard problem on this page.
+
+## Sharding vs partitioning
+
+Partitioning splits a table into pieces *inside one database*: a `events` table partitioned by month still lives on one server, and a query that spans months is still one query. Sharding places the pieces on *different servers*, so a query that spans shards becomes several queries plus a merge step in your application or a proxy.
+
+Most teams partition long before they shard, because partitioning keeps joins, transactions and backups exactly as they were. Sharding is what you reach for when one machine's write throughput or storage is the actual wall.
+
+## Choosing a shard key
+
+The shard key decides which shard a row lives on. A good key keeps rows that are read together on the same shard, spreads writes evenly, and almost never changes. Notion shards by workspace, because nearly every query in Notion is scoped to one workspace: a page, its blocks and its comments all live together.
+
+A bad key gives you hotspots, where one shard takes most of the traffic, and scatter-gather queries, where a routine lookup has to ask every shard and wait for the slowest one.
+
+## Case study: Notion's 480 shards
+
+In 2021 Notion moved from one Postgres instance to 480 logical shards spread over 32 physical machines, 15 logical shards per machine. In 2023 they re-sharded onto 96 machines, 5 logical shards each, without downtime. The logical count never changed. Only the mapping from logical shard to physical host did.
+
+The number 480 is the point of the story. It equals 2⁵ × 3 × 5, so it divides evenly by 2, 3, 4, 5, 6, 8, 10, 12, 15, 16, 20, 24, 30, 32, 40, 48, 60, 80, 96, 120, 160 and 240. Notion could grow from 32 hosts to 96 hosts and keep every host carrying the same whole number of shards. A power of two such as 512 would only have allowed doublings, and 500 does not divide by 3, 32 or 96 at all.

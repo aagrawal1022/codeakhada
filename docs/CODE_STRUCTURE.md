@@ -41,7 +41,8 @@ codeakhada/
 │   ├── results/                 ScoreSummary, QuestionReview, AiFeedback
 │   ├── leaderboard/             LeaderboardTable, RankBadge
 │   ├── profile/                 StatsGrid, StreakCalendar, TopicAccuracy
-│   └── admin/                   QuestionForm, ChallengeComposer, QuestionPreview
+│   ├── admin/                   QuestionForm, ChallengeComposer, QuestionPreview
+│   └── concepts/                Mdx (server-side MDX render), DoubtEntry
 │
 ├── lib/                         Pure logic and infrastructure. No React except in lib/supabase/client.ts.
 │   ├── supabase/
@@ -60,6 +61,10 @@ codeakhada/
 │   ├── auth/
 │   │   ├── session.ts           getSession(), requireUser(), requireAdmin()
 │   │   └── handle.ts            generateGuestHandle(), validateHandle()
+│   ├── concepts/                Learn section content graph (reads content/ with node:fs, server only)
+│   │   ├── schema.ts            zod frontmatter schemas, link grammar, href helpers
+│   │   ├── sections.ts          "##" sections with rehype-slug-compatible ids
+│   │   └── content.ts           loadGraph(), listConcepts(), getConcept(), validateGraph()
 │   └── utils/                   cn(), formatDuration(), ordinal()
 │
 ├── supabase/
@@ -67,8 +72,12 @@ codeakhada/
 │   ├── migrations/              0001_init.sql, 0002_rls.sql, ... Append only.
 │   └── seed/                    *.local.json only, gitignored. Loaded by scripts/seed.ts.
 │
+├── content/
+│   └── concepts/<slug>/         index.mdx (article) + doubts/<doubt>.mdx; the only content in the repo
+│
 ├── scripts/
-│   └── seed.ts                  Reads supabase/seed/*.local.json, inserts via service role
+│   ├── seed.ts                  Reads supabase/seed/*.local.json, inserts via service role
+│   └── validate-concepts.ts     prebuild: fails the build on a broken concept graph
 │
 ├── docs/                        PLAN.md, CODE_STRUCTURE.md, design/ (runtime flows), ADRs as docs/adr/NNNN-title.md
 ├── proxy.ts                     Next.js 16 request proxy: refresh Supabase session cookie
@@ -81,6 +90,7 @@ codeakhada/
 ```
 app/  →  actions/  →  lib/server/  →  lib/supabase, lib/challenge, lib/auth
 app/  →  components/  →  lib/utils, lib/challenge/types
+app/, components/concepts/  →  lib/concepts  (server components only; it reads the filesystem)
 components/  ✗  actions/   (components receive actions as props from pages)
 components/  ✗  lib/supabase, lib/server
 lib/challenge, lib/utils  ✗  anything in app/, actions/, components/ (pure, testable)
