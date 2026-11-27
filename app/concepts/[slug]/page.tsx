@@ -14,6 +14,8 @@ import { Sources } from "@/components/concepts/sources";
 import { PendingLink } from "@/components/ui/pending-link";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { getConcept, listConcepts } from "@/lib/concepts/content";
+import { conceptHref } from "@/lib/concepts/schema";
+import { conceptJsonLd } from "@/lib/concepts/seo";
 
 export function generateStaticParams() {
   return listConcepts().map((c) => ({ slug: c.slug }));
@@ -22,8 +24,28 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/concepts/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const concept = getConcept(slug);
-  if (!concept) return { title: "Concept not found" };
-  return { title: concept.title, description: concept.summary };
+  if (!concept) return { title: "Concept not found", robots: { index: false } };
+  const path = conceptHref(concept.slug);
+  const description =
+    concept.status === "stub"
+      ? `${concept.summary} Coming soon on CodeAkhada.`
+      : `${concept.summary} ${concept.doubts.length} doubts answered in place, with sources.`;
+  return {
+    title: concept.title,
+    description,
+    keywords: concept.topics,
+    alternates: { canonical: path },
+    robots: concept.status === "stub" ? { index: false, follow: true } : undefined,
+    openGraph: {
+      type: "article",
+      title: `${concept.title} · CodeAkhada`,
+      description,
+      url: path,
+      modifiedTime: concept.updatedAt,
+      tags: concept.topics,
+    },
+    twitter: { card: "summary_large_image", title: `${concept.title} · CodeAkhada`, description },
+  };
 }
 
 export default function ConceptPage({ params }: PageProps<"/concepts/[slug]">) {
@@ -45,8 +67,15 @@ async function ConceptBody({ params }: { params: PageProps<"/concepts/[slug]">["
   const concept = getConcept(slug);
   if (!concept) notFound();
 
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
   return (
     <ConceptReader conceptSlug={concept.slug}>
+      <script
+        type="application/ld+json"
+        // Built from repo content only; JSON.stringify output with "<" escaped so it cannot close the tag.
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(conceptJsonLd(concept, siteUrl)).replace(/</g, "\\u003c") }}
+      />
       {/* Request-time: the learner's saved marks. Inside Suspense so the page itself stays static. */}
       <Suspense fallback={null}>
         <ExploredLoader conceptSlug={concept.slug} />

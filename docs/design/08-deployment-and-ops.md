@@ -85,3 +85,7 @@ Browser pane: the Claude desktop app reads `.claude/launch.json` from the sessio
 ## Rollback
 
 App: redeploy the previous Vercel deployment from the dashboard or `vercel rollback`. Database: migrations are forward-only; write a compensating migration. Content: re-run the seed or fix in admin.
+
+## Indexing
+
+`app/robots.ts` and `app/sitemap.ts` are generated from `NEXT_PUBLIC_SITE_URL`, so that variable must be the public origin in every environment that should be indexed (production only; previews inherit the production value and may advertise production URLs, which is harmless). Concept pages ship Open Graph images from `opengraph-image.tsx` files; see [10](10-concepts.md) §10.

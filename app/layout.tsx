@@ -29,6 +29,8 @@ export const metadata: Metadata = {
   description:
     "One coding challenge a day. Same five questions for every developer, one attempt, results and a leaderboard at 00:00 UTC.",
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
+  openGraph: { siteName: "CodeAkhada", type: "website", locale: "en" },
+  twitter: { card: "summary" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

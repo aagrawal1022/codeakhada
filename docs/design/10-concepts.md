@@ -125,7 +125,16 @@ The curated doubt set is a guess at what readers will ask; what they actually as
 
 The owner's side is the admin queue, documented in [06](06-admin.md): draft with Claude, edit, answer, and "Merge into content", which produces the doubt file text for a pull request. The graph is never written to from the app; a merged doubt enters the repo like any other, gets validated at build, and from then on appears as a chip for everyone.
 
-## 10. Adding content
+## 10. SEO and sharing
+
+Concept pages are the public, linkable surface of the site, so they carry the full set:
+
+- **Metadata** (`generateMetadata` in `app/concepts/[slug]/page.tsx`): title, description from the summary plus the doubt count, keywords from topics, `alternates.canonical` (`/concepts/<slug>`, resolved against `metadataBase` = `NEXT_PUBLIC_SITE_URL`), Open Graph `article` with `modifiedTime` and tags, Twitter `summary_large_image`. Stubs are `noindex, follow` so a coming-soon page never outranks the concept that links to it. The index has the same for `/concepts`; the root layout sets `siteName` and the default card type.
+- **Open Graph images**: `app/concepts/[slug]/opengraph-image.tsx` renders a 1200×630 PNG with `ImageResponse` (title, summary, topic strip, doubt count) and `app/concepts/opengraph-image.tsx` one for the index. Doubt deep links share the concept URL, so a shared `#doubt-…` link unfurls with the concept card. System sans-serif on purpose: the 500 KB edge bundle limit and no font fetch at request time.
+- **JSON-LD** in the page: a `TechArticle` (headline, description, dateModified, keywords, citations from `sources`) and an `FAQPage` whose questions are the doubts and whose answers are the first 1200 characters of each answer as plain text (`lib/concepts/seo.ts`). Built from repo content only and serialised with `<` escaped.
+- **Sitemap and robots**: `app/sitemap.ts` lists `/`, `/concepts`, every concept (`lastModified` from `updatedAt`, stubs at low priority) and `/leaderboard`; `app/robots.ts` allows everything except `/play`, `/admin`, `/settings`, `/auth/`, `/login` and points at the sitemap. Closed-day leaderboards and profiles join the sitemap with #23.
+
+## 11. Adding content
 
 1. New concept: create `content/concepts/<slug>/index.mdx` with the frontmatter above and at least one `##` section. Keep heading text plain (no inline code or links) so the derived id is predictable.
 2. New doubt: create `content/concepts/<slug>/doubts/<doubt-slug>.mdx`. Anchor it to the section ids where the doubt arises (the first anchor is where its deep link lands) and link it onward to at least one concept or doubt. Two to six paragraphs that resolve that one doubt.
@@ -133,6 +142,5 @@ The owner's side is the admin queue, documented in [06](06-admin.md): draft with
 3. Run `npm run concepts:check`. Fix every line it prints.
 4. Credit sources in frontmatter. Link, never copy.
 
-## 11. Not yet built (tracked)
+## 12. Not yet built (tracked)
 
-- #32 Learn in the header, related-concept navigation; #33 SEO and Open Graph.

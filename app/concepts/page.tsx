@@ -5,7 +5,15 @@ import { getPracticeDayCounts } from "@/lib/server/practice";
 
 export const metadata: Metadata = {
   title: "Concepts",
-  description: "Interview concepts explained as the doubts people actually have while reading.",
+  description: "Interview concepts explained as the doubts people actually have while reading, answered in place and linked onward.",
+  alternates: { canonical: "/concepts" },
+  openGraph: {
+    type: "website",
+    title: "Concepts, doubt by doubt · CodeAkhada",
+    description: "Interview concepts explained as the doubts people actually have while reading, answered in place and linked onward.",
+    url: "/concepts",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default async function ConceptsPage() {
