@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { doubtAnchorId } from "@/lib/concepts/schema";
 import { cn } from "@/lib/utils/format";
+import { ExploreOnView } from "./explore-on-view";
 import { useReader } from "./reader-context";
 
 export interface ChipItem {
@@ -60,8 +61,10 @@ export function DoubtChips({ sectionId, items }: { sectionId: string; items: Chi
             aria-label={item.question}
             className="mt-3 rounded-card border border-accent/40 bg-surface p-5 sm:p-6"
           >
-            <h3 className="text-lg font-bold leading-snug">{item.question}</h3>
-            {item.answer}
+            <ExploreOnView slug={item.slug}>
+              <h3 className="text-lg font-bold leading-snug">{item.question}</h3>
+              {item.answer}
+            </ExploreOnView>
           </section>
         ) : null,
       )}

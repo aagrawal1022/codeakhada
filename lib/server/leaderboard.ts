@@ -28,6 +28,7 @@ export async function getUserRank(date: string, userId: string): Promise<Leaderb
 }
 
 export interface ProfileSummary {
+  id: string;
   handle: string;
   displayName: string | null;
   avatarUrl: string | null;
@@ -60,6 +61,7 @@ export async function getProfileSummary(handle: string): Promise<ProfileSummary 
   const ranks = history.map((h) => h.rank).filter((r): r is number => r !== null);
 
   return {
+    id: profile.id,
     handle: profile.handle,
     displayName: profile.display_name,
     avatarUrl: profile.avatar_url,

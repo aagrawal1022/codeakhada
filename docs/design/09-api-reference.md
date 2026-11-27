@@ -34,6 +34,12 @@ type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: s
 | `saveDraftAnswer({questionId, answer})` | user | uuid; string ≤ 6000 | upsert `submission_answers` for an open submission; question must belong to today | `{ok:true}` | "Start the challenge first.", "Already submitted.", "That question is not part of today's challenge.", "Could not save your answer.", "Answer is too long." |
 | `submitChallenge({answers})` | user | record<uuid, string ≤ 6000> | grade mcq and code_output; lock submission (`submitted_at`, `time_taken_ms`, `auto_score`, `grading_status`); upsert final answers; `after()` AI grading; revalidate `/play` | `{ok:true}` (never scores) | "Start the challenge first.", "You have already submitted today.", "Could not load today's challenge.", "Submission already recorded." (lost a concurrent race), "Invalid submission." |
 
+## Concepts (`actions/concepts.ts`)
+
+| Action | Auth | Input (zod) | Side effects | Returns | Errors |
+|---|---|---|---|---|---|
+| `setDoubtExplored({concept, doubt, explored})` | user (guests included) | kebab-case slugs; boolean; the pair must exist in the content graph | upsert or delete one `doubt_progress` row; revalidate `/u/<handle>` | `{ok:true}` | "Sign in to keep your progress.", "Invalid doubt.", "Unknown doubt.", "Could not save your progress." |
+
 ## Admin: questions (`actions/admin/questions.ts`)
 
 | Action | Auth | Input | Side effects | Returns |
@@ -63,6 +69,8 @@ Validation errors come back as `"<field>: <message>"`, plus type-specific checks
 | `gradeAiAnswers(submissionId)` | `lib/server/grader.ts` | `submitChallenge` via `after()`; future retry action |
 | `getLeaderboard(date)`, `getUserRank(date, userId)`, `getProfileSummary(handle)` | `lib/server/leaderboard.ts` | `/leaderboard/[date]`, `/u/[handle]` |
 | `listQuestions`, `getQuestionWithKey`, `getUpcomingDays`, `getComposerData`, `getGradingFailures`, `countReadyByType` | `lib/server/admin-queries.ts` | admin pages |
+| `getPracticeForConcept(slug)`, `getPracticeDayCounts()` | `lib/server/practice.ts` (`"use cache"`, hourly) | `/concepts`, `/concepts/[slug]` |
+| `getExploredForConcept(userId, slug)`, `getCoverage(userId)` | `lib/server/progress.ts` | `/concepts/[slug]` (server island), `/u/[handle]` |
 
 ## Pages and what they require
 

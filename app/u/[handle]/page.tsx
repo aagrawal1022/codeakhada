@@ -6,6 +6,7 @@ import { HANDLE_RE } from "@/lib/auth/handle";
 import { ProfileSkeleton } from "@/components/ui/skeleton";
 import { formatDateLong } from "@/lib/challenge/date";
 import { getProfileSummary } from "@/lib/server/leaderboard";
+import { getCoverage } from "@/lib/server/progress";
 import { ordinal } from "@/lib/utils/format";
 
 export async function generateMetadata({ params }: PageProps<"/u/[handle]">): Promise<Metadata> {
@@ -26,6 +27,7 @@ async function Profile({ params }: { params: PageProps<"/u/[handle]">["params"] 
   if (!HANDLE_RE.test(handle)) notFound();
   const profile = await getProfileSummary(handle);
   if (!profile) notFound();
+  const coverage = await getCoverage(profile.id);
 
   return (
     <div className="max-w-3xl mx-auto">
@@ -59,6 +61,36 @@ async function Profile({ params }: { params: PageProps<"/u/[handle]">["params"] 
           </div>
         ))}
       </dl>
+
+      <section className="mt-8" aria-labelledby="learning-heading">
+        <h2 id="learning-heading" className="text-sm font-semibold uppercase tracking-wider text-fg-muted">
+          Learning
+        </h2>
+        {coverage.length === 0 ? (
+          <p className="mt-3 text-sm text-fg-muted">No concepts published yet.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-border rounded-card border border-border bg-surface text-sm">
+            {coverage.map((c) => {
+              const pct = Math.round((c.explored / c.total) * 100);
+              return (
+                <li key={c.slug} className="px-4 py-3">
+                  <div className="flex items-center justify-between gap-4">
+                    <Link href={`/concepts/${c.slug}`} className="font-semibold hover:text-accent">
+                      {c.title}
+                    </Link>
+                    <span className="font-mono text-xs text-fg-muted">
+                      {c.explored} of {c.total} doubts explored
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-bg-elevated" role="progressbar" aria-valuemin={0} aria-valuemax={c.total} aria-valuenow={c.explored} aria-label={`${c.title} coverage`}>
+                    <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       <section className="mt-8">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-fg-muted">History</h2>

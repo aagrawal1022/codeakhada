@@ -80,7 +80,7 @@ Components available in any body without an import: `Callout` (`kind="note|tip|w
 - `ConceptArticle` (server) splits the body with `splitSections()` (same scanner as validation, so ids match), renders the `##` heading itself with the validated id, renders each section body through `Mdx`, and after it a `DoubtChips` row with the doubts whose `anchors` include that section. A doubt anchored to several sections appears under each; its first anchor is **canonical** and carries the `id="doubt-<slug>"`.
 - `DoubtChips` (client) renders one `<button aria-expanded aria-controls>` per doubt. Expanding renders the answer region *below* the row, so nothing above the chip moves, and writes `#doubt-<slug>` with `history.replaceState` (no scroll). Collapsing removes the hash if it was that doubt's.
 - `DoubtAnswer` (server) is rendered once per chip instance and passed into the client component as a prop: the answer body via `Mdx`, "Keep going" links (`TrailLink`), "Also arises in" for the doubt's other sections, practice topics and the doubt's sources.
-- `ConceptReader` holds two sets: `open` (expanded now) and `explored` (opened at least once on this page). On mount and on `hashchange` it opens the doubt named by `#doubt-<slug>`, which is how deep links and rail links open answers. `explored` is in-memory only until #36 persists it per learner.
+- `ConceptReader` holds two sets, `open` (expanded now) and `explored`, plus `signedIn`. On mount and on `hashchange` it opens the doubt named by `#doubt-<slug>`, which is how deep links and rail links open answers. Explored marks are described in §8.
 - `DoubtRail`: on `lg` and up a sticky aside with "On this page" (sections) and "Doubts" (every doubt, a filled dot when explored, "n of m explored"). Below `lg` a fixed bottom bar with the same count that opens the list as a bottom sheet (`role="dialog"`); picking an item closes it. The article column reserves bottom padding so the bar covers nothing.
 - `TrailLink` and `DoubtTrail`: a "Keep going" link inside the same concept only calls `show(slug)` and lets the browser scroll to the anchor. A link to another concept first writes `{ steps: [...previous, {Concept, /concepts/a}, {Question, /concepts/a#doubt-d}], to: "/concepts/b" }` to `sessionStorage` (`trail-store.ts`), then navigates. On the destination, `DoubtTrail` reads the store through `useSyncExternalStore` and shows "Sharding → Does sharding happen in NoSQL? → NoSQL data models" when `to` is the current page; otherwise it clears the stale trail. Following a crumb truncates the trail to the pairs before it; "Clear" empties it. Nothing is in the URL, so the pages stay static and shareable links stay clean.
 - Reading time (`readingMinutes`, the article alone at 220 words a minute) is in the header. Sources are rendered by `Sources` for the concept and for each doubt.
@@ -106,7 +106,18 @@ Two directions:
 
 Because the cache lasts up to an hour, a question appears in Practice up to an hour after its day closes. A question's prompt is the only thing shown; the answer key is never queried here.
 
-## 8. Adding content
+## 8. Coverage: explored marks per learner
+
+A learner should see which doubts they have not asked themselves yet. Coverage is a map, not a gate.
+
+- **What counts as explored.** An answer that has been at least a quarter visible for three seconds (`ExploreOnView`, an `IntersectionObserver` plus a timer around each open panel), or a manual tick in the rail. Opening and closing immediately does not count. Unticking in the rail removes the mark.
+- **Where it is stored.** `doubt_progress` (migration 0005), one row per learner, concept and doubt, written by the Server Action `setDoubtExplored` after the session check. Guests are real users, so marks persist for them and survive linking Google.
+- **How a static page shows per-user state.** The concept page stays prerendered. `ExploredLoader` is a server island inside `<Suspense>`: it calls `connection()`, reads the session and the learner's marks for this concept, and renders `ExploredHydrator`, a client component that pushes them into `ConceptReader`. Until it arrives the header shows the doubt count only; then "3 of 11 explored". Signed-out visitors keep marks in memory for the visit and see "sign in to keep your progress".
+- **Writes are optimistic.** `setExplored` updates the set at once and calls the action in the background; a failed save is logged and the in-memory mark stays, which is the signed-out behaviour anyway.
+- **Profile.** `/u/[handle]` has a "Learning" section: every published concept with "x of n doubts explored" and a bar, from `getCoverage(userId)`. Profiles are public, so coverage is public too.
+- **Not yet.** Ranking "popular" doubts by how many learners explored them (replacing `featured`), and coverage on the index cards for the signed-in learner.
+
+## 9. Adding content
 
 1. New concept: create `content/concepts/<slug>/index.mdx` with the frontmatter above and at least one `##` section. Keep heading text plain (no inline code or links) so the derived id is predictable.
 2. New doubt: create `content/concepts/<slug>/doubts/<doubt-slug>.mdx`. Anchor it to the section ids where the doubt arises (the first anchor is where its deep link lands) and link it onward to at least one concept or doubt. Two to six paragraphs that resolve that one doubt.
@@ -114,7 +125,7 @@ Because the cache lasts up to an hour, a question appears in Practice up to an h
 3. Run `npm run concepts:check`. Fix every line it prints.
 4. Credit sources in frontmatter. Link, never copy.
 
-## 9. Not yet built (tracked)
+## 10. Not yet built (tracked)
 
 - #32 Learn in the header, related-concept navigation; #33 SEO and Open Graph.
-- #35 ask a doubt (`doubt_submissions`, admin queue, AI-drafted answers); #36 persisted explored marks (`doubt_progress`) replacing the in-memory set, and profile coverage.
+- #35 ask a doubt (`doubt_submissions`, admin queue, AI-drafted answers).

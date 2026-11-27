@@ -81,7 +81,7 @@ function RailBody({
   summary,
   onPick,
 }: RailProps & { summary: string; onPick?: () => void }) {
-  const { explored, show } = useReader();
+  const { explored, show, setExplored, signedIn } = useReader();
   return (
     <div className="space-y-6 text-sm">
       <div>
@@ -114,33 +114,37 @@ function RailBody({
             {doubts.map((d) => {
               const done = explored.has(d.slug);
               return (
-                <li key={d.slug}>
+                <li key={d.slug} className="flex items-start gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={done}
+                    aria-label={done ? `Mark "${d.question}" as not explored` : `Mark "${d.question}" as explored`}
+                    title={done ? "Explored. Click to unmark." : "Mark as explored"}
+                    onClick={() => setExplored(d.slug, !done)}
+                    className={cn(
+                      "mt-1 grid h-4 w-4 shrink-0 place-items-center rounded-full border text-[10px] leading-none transition-colors",
+                      done ? "border-accent bg-accent text-accent-ink" : "border-border-strong text-transparent hover:border-accent",
+                    )}
+                  >
+                    ✓
+                  </button>
                   <a
                     href={`#${doubtAnchorId(d.slug)}`}
                     onClick={() => {
                       show(d.slug);
                       onPick?.();
                     }}
-                    className="flex items-start gap-2 text-fg-muted hover:text-fg"
+                    className={cn("text-fg-muted hover:text-fg", done && "text-fg")}
                   >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "mt-1.5 h-2 w-2 shrink-0 rounded-full border",
-                        done
-                          ? "border-accent bg-accent"
-                          : "border-border-strong",
-                      )}
-                    />
-                    <span className={cn(done && "text-fg")}>{d.question}</span>
-                    <span className="sr-only">
-                      {done ? " (explored)" : " (not yet explored)"}
-                    </span>
+                    {d.question}
                   </a>
                 </li>
               );
             })}
           </ol>
+          {signedIn === false && (
+            <p className="mt-3 text-xs text-fg-faint">Marks are kept for this visit only. Sign in to keep them across devices.</p>
+          )}
         </div>
       )}
     </div>

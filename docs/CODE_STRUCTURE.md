@@ -54,6 +54,7 @@ codeakhada/
 │   │   ├── admin-client.ts      Service-role Supabase client
 │   │   ├── grader.ts            Claude grading call (structured output)
 │   │   ├── practice.ts          "use cache" queries: closed-day questions per concept, day counts
+│   │   ├── progress.ts          explored marks per learner, coverage per concept
 │   │   └── env.ts               Typed, validated server env
 │   ├── challenge/
 │   │   ├── date.ts              todayUtc(), isChallengeClosed(), msUntilClose(), parseDateParam()

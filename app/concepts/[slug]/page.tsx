@@ -5,6 +5,8 @@ import { Callout } from "@/components/concepts/callout";
 import { ConceptArticle } from "@/components/concepts/concept-article";
 import { DoubtRail } from "@/components/concepts/doubt-rail";
 import { DoubtTrail } from "@/components/concepts/doubt-trail";
+import { CoverageLine } from "@/components/concepts/coverage-line";
+import { ExploredLoader } from "@/components/concepts/explored-loader";
 import { ConceptReader } from "@/components/concepts/reader-context";
 import { ConceptPractice } from "@/components/concepts/practice-list";
 import { RelatedConcepts } from "@/components/concepts/related-concepts";
@@ -44,7 +46,11 @@ async function ConceptBody({ params }: { params: PageProps<"/concepts/[slug]">["
   if (!concept) notFound();
 
   return (
-    <ConceptReader>
+    <ConceptReader conceptSlug={concept.slug}>
+      {/* Request-time: the learner's saved marks. Inside Suspense so the page itself stays static. */}
+      <Suspense fallback={null}>
+        <ExploredLoader conceptSlug={concept.slug} />
+      </Suspense>
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-12">
         <div className="max-w-[65ch] pb-16 lg:pb-0">
           <DoubtTrail conceptSlug={concept.slug} conceptTitle={concept.title} />
@@ -54,12 +60,7 @@ async function ConceptBody({ params }: { params: PageProps<"/concepts/[slug]">["
             </p>
             <h1 className="mt-2 text-4xl font-extrabold leading-tight">{concept.title}</h1>
             <p className="mt-3 text-lg text-fg-muted">{concept.summary}</p>
-            {concept.status === "published" && (
-              <p className="mt-3 text-sm text-fg-muted">
-                {concept.doubts.length} doubt{concept.doubts.length === 1 ? "" : "s"} answered along the way. Open one when
-                it is yours; follow its links when it is not the last.
-              </p>
-            )}
+            {concept.status === "published" && <CoverageLine total={concept.doubts.length} conceptSlug={concept.slug} />}
           </header>
           {concept.status === "stub" && (
             <Callout kind="note" title="Coming soon">

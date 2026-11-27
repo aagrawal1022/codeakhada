@@ -104,6 +104,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      doubt_progress: {
+        Row: {
+          concept_slug: string;
+          doubt_slug: string;
+          explored_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          concept_slug: string;
+          doubt_slug: string;
+          explored_at?: string;
+          user_id: string;
+        };
+        Update: {
+          concept_slug?: string;
+          doubt_slug?: string;
+          explored_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "doubt_progress_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           avatar_url: string | null;

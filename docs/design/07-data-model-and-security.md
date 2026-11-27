@@ -31,6 +31,10 @@ Invariants enforced in the database, not in code:
 - `total_score` is a generated column; it cannot drift from its parts.
 - `profiles.handle` matches `^[a-z0-9][a-z0-9-]{2,23}$`.
 
+### Learner progress (migration 0005)
+
+`doubt_progress (user_id, concept_slug, doubt_slug, explored_at)`, primary key on the three. One row means the learner explored that doubt. Guests have a real `auth.users` id, so their rows persist and survive linking Google (same id). Rows whose doubt no longer exists in the repo are ignored when counting. Deleting a profile cascades.
+
 ### Questions and the Learn section (migration 0004)
 
 `questions.concept_slug` and `questions.doubt_slug` (both nullable text, kebab-case checked, `doubt_slug` requires `concept_slug`, partial index on the pair) tie a question to a page under `content/concepts`. The database does not know the content graph, so the admin action and the seed script validate the slugs against it before writing; a slug that later disappears from the repo simply renders no link. The columns are not secret: `getPublishedChallenge` selects them, but the player UI shows them only after the player has submitted (see [03](03-play-and-submit.md)), and the Learn pages list a question's prompt only for closed, published days (`lib/server/practice.ts`). The answer key is never involved.
@@ -61,6 +65,7 @@ Grants are revoked wholesale for `anon` and `authenticated`, then re-granted nar
 | leaderboard_daily | select | select | view gate |
 | challenge_participation | select | select | view gate |
 | my_results | none | select | view gate |
+| doubt_progress | none | select, insert, delete own rows | `user_id = auth.uid()`; written via `setDoubtExplored` with the service role after a session check, the grants are defence in depth |
 
 Writes: no client role has `insert`, `update` or `delete` on any table except the profile columns above. Every write goes through a Server Action using the service role after verifying the session.
 
